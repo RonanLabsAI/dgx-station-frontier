@@ -1,5 +1,8 @@
 # GLM-5.3-Flash on one NVIDIA DGX Station GB300 with TensorFold
 
+> **Superseded by [RonanLabs TensorFold Fleet v3.6.1](https://github.com/RonanLabsAI/TensorFold/blob/ronanlabs/gb300-fleet-v3/docs/receipts/gb300-models/glm-5.3-and-flashnext.md) (`ronanlabs/gb300-fleet-v3`).**
+> The historical Oct 2026 Python/EXL3 recipe below has been superseded by our unified native `sm_103a` ARM64 `tensorfold-native` binary (`-Dsm=103,120 -Dnative-fp-decode=true -Dnvcc=... -Dtp-nvcc=...`, zero GB300 overrides): on `nvidia/GLM-5.3-Flash-NVFP4` (`1× GB300`), Fleet v3.6.1 reaches `369.5 tok/s` C1 math (`227.3` code) with `DFlash2`, `776.8 tok/s` C16 aggregate (MTP) / `761.5 tok/s` (`DFlash2`) / `747.6 tok/s` (Plain), with `5/5` SHA-256 parity (`DFlash2 == MTP == Plain`). See the [GB300 Fleet v3.6.1 quickstart](https://github.com/RonanLabsAI/TensorFold/blob/ronanlabs/gb300-fleet-v3/docs/recipes/gb300.md) and [17-model receipt index](https://github.com/RonanLabsAI/TensorFold/blob/ronanlabs/gb300-fleet-v3/docs/receipts/gb300-models/README.md).
+
 Mia's GLM-5.3-Flash EXL3 recipe (built for 2-4 DGX Sparks) on Ash Hart's TensorFold engine, served from **one GB300**
 (sm_103, 252 GB HBM3e) at TP1. Measured 2026-10-10 on a DGX Station GB300.
 

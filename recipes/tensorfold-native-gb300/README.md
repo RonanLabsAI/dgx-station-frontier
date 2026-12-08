@@ -1,5 +1,8 @@
 # TensorFold native 1.0.7 on a DGX Station GB300 (sm_103)
 
+> **Superseded by [RonanLabs TensorFold Fleet v3.6.1](https://github.com/RonanLabsAI/TensorFold/blob/ronanlabs/gb300-fleet-v3/docs/recipes/gb300.md) (`ronanlabs/gb300-fleet-v3`).**
+> This historical Oct 2026 bring-up receipt has been superseded by our tuned `sm_103a` unified binary (`-Dsm=103,120 -Dnative-fp-decode=true -Dnvcc=... -Dtp-nvcc=...`, zero GB300 runtime overrides). On `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4` (`1× GB300`), Fleet v3.6.1 lifts NVFP4 from the historical untuned `411.5 tok/s` baseline to `779.4` code / `924.8` math C1 and `2,744.5 tok/s` C16 (`D1`) / `2,922–3,039 tok/s` (`D0`) with `5/5` SHA-256 parity. See the [Nemotron-3.5 receipt](https://github.com/RonanLabsAI/TensorFold/blob/ronanlabs/gb300-fleet-v3/docs/receipts/gb300-models/nemotron-3.5-nvfp4.md) and [17-model receipt index](https://github.com/RonanLabsAI/TensorFold/blob/ronanlabs/gb300-fleet-v3/docs/receipts/gb300-models/README.md).
+
 Ash Hart's [TensorFold](https://github.com/ashhart/TensorFold) 1.0.7 is the native engine. On NVIDIA it serves
 Nemotron 3.5 Lightning 30B-A3B and is qualified on GB10, RTX 3090 and RTX PRO 6000. It ships no GB300 (sm_103)
 build, so we built one from source and ran it on the GB300 of one DGX Station, next to Ash's own release binary on

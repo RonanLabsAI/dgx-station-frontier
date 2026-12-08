@@ -1,5 +1,8 @@
 # Full GLM-5.3 on two NVIDIA DGX Station GB300 with TensorFold
 
+> **Superseded by [RonanLabs TensorFold Fleet v3.6.1](https://github.com/RonanLabsAI/TensorFold/blob/ronanlabs/gb300-fleet-v3/docs/receipts/gb300-models/glm-5.3-and-flashnext.md) (`ronanlabs/gb300-fleet-v3`).**
+> The historical Oct 2026 Python/EXL3 recipe below has been superseded by our unified native `sm_103a` ARM64 `tensorfold-native` binary with embedded RoCE v2 TP mailbox (`-Dsm=103,120 -Dnative-fp-decode=true -Dnvcc=... -Dtp-nvcc=...`): on `RadixArk/GLM-5.3-NVFP4` (`2× GB300 TP=2`), Fleet v3.6.1 reaches `143.9 tok/s` C1 math (`105.6` code / `108.1` chat), `201.2 tok/s` C4, and `240.6 tok/s` C8 with `5/5` SHA-256 parity (`MTP == Plain`). Single-GB300 Stage 3 Grace spillover for EXL3 2.75 bpw is also documented in the [GB300 Fleet v3.6.1 quickstart](https://github.com/RonanLabsAI/TensorFold/blob/ronanlabs/gb300-fleet-v3/docs/recipes/gb300.md).
+
 Mia's full GLM-5.3 EXL3 recipe (built for 3-4 DGX Sparks) on Ash Hart's TensorFold engine, served across **two GB300**
 Stations (sm_103) at TP2 over a 400G RoCE link. Measured 2026-10-11 on two DGX Station GB300.
 The model is EXL3 2.75 bpw (routed experts EXL3, the rest BF16): 272.7 GiB of weights, about 136 GiB a rank. It does

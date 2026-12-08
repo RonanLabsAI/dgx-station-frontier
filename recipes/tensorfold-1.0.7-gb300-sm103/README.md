@@ -1,5 +1,8 @@
 # TensorFold 1.0.7 native on NVIDIA GB300 (sm_103): build recipe, checks and logs
 
+> **Superseded by [RonanLabs TensorFold Fleet v3.6.1](https://github.com/RonanLabsAI/TensorFold/blob/ronanlabs/gb300-fleet-v3/docs/recipes/gb300.md) (`ronanlabs/gb300-fleet-v3`).**
+> This historical Oct 2026 bring-up recipe has been superseded by our unified `sm_103a` ARM64 build (`-Dsm=103,120 -Dnative-fp-decode=true -Dnvcc=... -Dtp-nvcc=...`, zero GB300 runtime overrides). On `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4` (`1× GB300`), Fleet v3.6.1 reaches `779.4` code / `924.8` math C1, `1,535.7 tok/s` C4, and `2,744.5 tok/s` C16 (`D1`) / `2,922–3,039 tok/s` (`D0`) with `5/5` SHA-256 parity (`D1 == D0`). See the [Nemotron-3.5 receipt](https://github.com/RonanLabsAI/TensorFold/blob/ronanlabs/gb300-fleet-v3/docs/receipts/gb300-models/nemotron-3.5-nvfp4.md) and [17-model receipt index](https://github.com/RonanLabsAI/TensorFold/blob/ronanlabs/gb300-fleet-v3/docs/receipts/gb300-models/README.md).
+
 From Stephen Ronan's DGX Stations, 2026-10-11 and 2026-10-12. Nemotron 3.5 Lightning 30B-A3B.
 
 ## Hardware and software
