@@ -14,7 +14,9 @@ clone https://github.com/J-M-Recipes/recipes "$V/jm-recipes" 185c8f5
 clone https://github.com/local-inference-lab/b12x "$V/b12x" 2cc7f66a
 ln -sfn "$V/jm-recipes/recipes/dgx-station-gb300/glm-5.3-nvfp4-uva-slot-cache" "$V/jm-recipe"
 cp "$V/jm-recipe/configs/slots-7360-ctx256k.json" "$HERE/rb/configs/"
-(cd "$HERE/rb" && sha256sum -c --quiet SHA256SUMS) && echo "rb/: all files match the freeze manifest"
-(cd "$V/jm-recipe" && sha256sum -c --quiet "$HERE/tools/jm-recipe.sha256") && echo "J-M recipe: baseline files match"
-echo "ae65b4070cd21dd06d47487d8722916203cc98f8634cf662c6fe92c953120f0c  $HERE/rb/configs/slots-7360-ctx256k.json" | sha256sum -c --quiet \
-  && echo "slot map: matches"
+(cd "$HERE/rb" && sha256sum -c --quiet SHA256SUMS)
+echo "rb/: all files match the freeze manifest"
+(cd "$V/jm-recipe" && sha256sum -c --quiet "$HERE/tools/jm-recipe.sha256")
+echo "J-M recipe: baseline files match"
+echo "ae65b4070cd21dd06d47487d8722916203cc98f8634cf662c6fe92c953120f0c  $HERE/rb/configs/slots-7360-ctx256k.json" | sha256sum -c --quiet
+echo "slot map: matches"

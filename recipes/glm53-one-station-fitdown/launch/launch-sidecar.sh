@@ -10,7 +10,8 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 RB=${RB:-$HERE/rb}; WARM=${WARM:-rowmap-c4000.json}; N=${NAME:-glm53-sidecar}
-IMAGE=${IMAGE:-vllm/vllm-openai:nightly-af7f9488c2210d67e1033ecdc845b087ee7fe92b}
+# The nightly tag (nightly-af7f9488c2210d67e1033ecdc845b087ee7fe92b) is gone from Docker Hub; pull it by digest.
+IMAGE=${IMAGE:-vllm/vllm-openai@sha256:3af6a45b060d681aa6254200f87859d1bb3c1f962afb3d15540b4b31d4a41063}
 B12X=${B12X:-$HERE/vendor/b12x}; MODEL=${MODEL:?set MODEL to the RadixArk/GLM-5.3-NVFP4 directory}
 LOGDIR=${LOGDIR:-$HERE/logs/sidecar-$(date +%m%d-%H%M)}; CACHE=${CACHE:-$HERE/cache/sidecar}
 mkdir -p "$LOGDIR" "$CACHE"

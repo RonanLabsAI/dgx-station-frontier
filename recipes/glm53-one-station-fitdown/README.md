@@ -5,8 +5,12 @@ Station GB300, with knowledge and reasoning quality not worse than the same chec
 Station's RTX PRO 6000 as a warm-expert tier makes it 22% faster for one user.
 
 This is the recipe from a preregistered study ([protocol, amendments and outcome](https://github.com/RonanLabsAI/preregistrations/tree/main/studies/fitdown-glm53-one-station)).
-Every file the counted runs used is here byte for byte, or fetched at the same commit, and checked against the sha256
-in the study's freeze manifest.
+What is checked against the study's freeze manifest: every file under `rb/` (route B's hooks, sidecar, warm set and
+tactics; `rb/SHA256SUMS`), and the J-M Recipes patches and slot map the baseline mounts, fetched at the same commit
+(`tools/jm-recipe.sha256`). Not byte-identical: the two launchers, rewritten for portable paths with the serve
+arguments and container environment unchanged; and b12x, which the sidecar imports but does not run on this path
+(the counted runs mounted b12x `2cc7f66a` with a determinism patch for its own kernels; `setup.sh` fetches it
+unpatched).
 
 Two setups, both on one Station:
 
@@ -16,8 +20,8 @@ Two setups, both on one Station:
 - **Route B (RB), GB300 + RTX PRO 6000.** The baseline plus a warm tier: the RTX PRO 6000 holds 3,760 experts across
   67 layers (85 GB) and computes them in parallel with the GB300, which skips them. The warm set comes from the
   slot cache's miss histogram on 40 calibration prompts. The 6000 runs FlashInfer's CUTLASS NVFP4 fused MoE with
-  pinned tactics, so the weights are the same NVFP4 tensors everywhere and the run is bit-repeatable below 2,048
-  tokens of context.
+  pinned tactics, so the weights are the same NVFP4 tensors everywhere. In the study's determinism slice, outputs
+  were bit-identical on every item that stayed below 2,048 tokens of context.
 
 ## Results
 
@@ -47,13 +51,15 @@ Reading the numbers:
   3 on MMLU-Pro; both tests must pass). The small positive differences are not a claim that one Station is better:
   their 95% intervals include zero.
 - **Route B's slowest boot beat the baseline's fastest**, the preregistered speed test.
-- **Item-level agreement is lower than the scores suggest.** The one-Station setups disagree with the reference on
-  about twice as many individual items as two reference boots disagree with each other (see the outcome record).
-  Scores match; individual answers move. The two setups differ from the reference in engine, parallelism, MTP, KV
+- **Per-item correctness moves more than the scores suggest.** An item's correct/wrong label flips between a
+  one-Station setup and the reference about twice as often as between two reference boots (see the outcome record).
+  Scores match; which items are right moves. The two setups differ from the reference in engine, parallelism, MTP, KV
   dtype and batch size, so this is not attributed to any one of them.
-- **Long context is not bit-repeatable.** Past 2,048 tokens GLM-5.3's sparse attention picks its top 2,048 keys, and
-  that selection varied run to run in this stack, on both setups. Below 2,048 tokens both are bit-repeatable.
-- **Not tested:** coding quality, more than one user at a time, and energy. Prefill was the same on both setups.
+- **Long context was not bit-repeatable.** In the determinism slice the 3 items that passed 2,048 tokens of context
+  diverged just after it, on both setups, run to run. That is consistent with GLM-5.3's sparse attention selecting
+  its top 2,048 keys non-repeatably; the study compared outputs and did not measure the selected keys.
+- **Not tested:** coding quality, multi-user serving (the server holds one sequence; the harness's 16-request cell
+  queues behind it), and energy. Prefill was the same on both setups.
 
 ## Run it
 
@@ -78,10 +84,13 @@ The server listens on port 8031 as `glm-5.3` (OpenAI API), 256K context, one seq
 To build a warm set for your own traffic:
 
 ```bash
-R=$PWD/rb LOGDIR=$PWD/logs/calib bash launch/launch-gb300.sh     # route B hooks, no WARM: GB300 only, counting misses
+C=$PWD/logs/calib-$(date +%m%d-%H%M)                             # a fresh directory each time
+R=$PWD/rb LOGDIR=$C bash launch/launch-gb300.sh                  # route B hooks, no WARM: GB300 only, counting misses
+until curl -sf localhost:8031/v1/models >/dev/null; do sleep 10; done
 python3 calib/run_calib.py 8031 calib/prompts.jsonl              # or your own prompts in the same format
-touch logs/calib/capture/DUMP_HIST                               # writes logs/calib/capture/miss-hist-0.json
-python3 tools/build_warmset.py logs/calib/capture/miss-hist-0.json --capacity 4000 --out rb/rowmap-mine.json
+touch $C/capture/DUMP_HIST                                       # the hook checks every 20 s
+until grep -q "HIST dumped" $C/server.log; do sleep 5; done      # writes $C/capture/miss-hist-0.json
+python3 tools/build_warmset.py $C/capture/miss-hist-0.json --capacity 4000 --out rb/rowmap-mine.json
 ```
 
 `--capacity 4000` gave our 3,760-expert set after per-layer rounding; it is sized to the 6000's memory.
