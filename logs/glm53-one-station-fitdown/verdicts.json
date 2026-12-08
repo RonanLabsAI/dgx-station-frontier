@@ -1,0 +1,233 @@
+{
+ "arms": {
+  "BL": {
+   "passed": true,
+   "reasons": [
+    "K: reference flip rate mean 0.0273 max 0.0290, replica spread 0.80 pts, boot variance 0.163 pts^2; arm flip rate 0.0618; outside the noise floor (reported only)",
+    "K: delta +0.47 pts (se 0.67, n 1000, 95% CI -0.85 to +1.78), margin 2.00, p 0.0001",
+    "MMLU-Pro: reference flip rate mean 0.0533 max 0.0560, replica spread 1.60 pts, boot variance 0.693 pts^2; arm flip rate 0.1102; outside the noise floor (reported only)",
+    "MMLU-Pro: delta +1.20 pts (se 1.24, n 500, 95% CI -1.24 to +3.64), margin 3.00, p 0.0004"
+   ],
+   "tests": {
+    "K": {
+     "R_scores": {
+      "R1": {
+       "correct": 860,
+       "n": 1000,
+       "score": 86.0
+      },
+      "R2": {
+       "correct": 865,
+       "n": 1000,
+       "score": 86.5
+      },
+      "R3": {
+       "correct": 857,
+       "n": 1000,
+       "score": 85.7
+      }
+     },
+     "arm_flip_rate_vs_R": 0.061777777777777786,
+     "arm_scores": {
+      "1": {
+       "correct": 862,
+       "n": 1000,
+       "score": 86.2
+      },
+      "2": {
+       "correct": 864,
+       "n": 1000,
+       "score": 86.4
+      },
+      "3": {
+       "correct": 870,
+       "n": 1000,
+       "score": 87.0
+      }
+     },
+     "ci95": [
+      -0.8484245869953978,
+      1.7817579203287313
+     ],
+     "delta": 0.4666666666666667,
+     "margin": 2.0,
+     "n": 1000,
+     "p": 0.00012252195957411524,
+     "se": 0.6701643315952093
+    },
+    "MMLU-Pro": {
+     "R_scores": {
+      "R1": {
+       "correct": 375,
+       "n": 500,
+       "score": 75.0
+      },
+      "R2": {
+       "correct": 381,
+       "n": 500,
+       "score": 76.2
+      },
+      "R3": {
+       "correct": 373,
+       "n": 500,
+       "score": 74.6
+      }
+     },
+     "arm_flip_rate_vs_R": 0.11022222222222222,
+     "arm_scores": {
+      "1": {
+       "correct": 379,
+       "n": 500,
+       "score": 75.8
+      },
+      "2": {
+       "correct": 381,
+       "n": 500,
+       "score": 76.2
+      },
+      "3": {
+       "correct": 387,
+       "n": 500,
+       "score": 77.4
+      }
+     },
+     "ci95": [
+      -1.2365605030215454,
+      3.6365605030215455
+     ],
+     "delta": 1.2,
+     "margin": 3.0,
+     "n": 500,
+     "p": 0.00038163862120131983,
+     "se": 1.240150686500731
+    }
+   },
+   "verdict": "PASS"
+  },
+  "RB": {
+   "passed": true,
+   "reasons": [
+    "K: reference flip rate mean 0.0273 max 0.0290, replica spread 0.80 pts, boot variance 0.163 pts^2; arm flip rate 0.0634; outside the noise floor (reported only)",
+    "K: delta +1.10 pts (se 0.69, n 1000, 95% CI -0.24 to +2.44), margin 2.00, p 0.0000",
+    "MMLU-Pro: reference flip rate mean 0.0533 max 0.0560, replica spread 1.60 pts, boot variance 0.693 pts^2; arm flip rate 0.1116; outside the noise floor (reported only)",
+    "MMLU-Pro: delta +2.27 pts (se 1.26, n 500, 95% CI -0.20 to +4.73), margin 3.00, p 0.0000"
+   ],
+   "tests": {
+    "K": {
+     "R_scores": {
+      "R1": {
+       "correct": 860,
+       "n": 1000,
+       "score": 86.0
+      },
+      "R2": {
+       "correct": 865,
+       "n": 1000,
+       "score": 86.5
+      },
+      "R3": {
+       "correct": 857,
+       "n": 1000,
+       "score": 85.7
+      }
+     },
+     "arm_flip_rate_vs_R": 0.06344444444444446,
+     "arm_scores": {
+      "1": {
+       "correct": 870,
+       "n": 1000,
+       "score": 87.0
+      },
+      "2": {
+       "correct": 871,
+       "n": 1000,
+       "score": 87.1
+      },
+      "3": {
+       "correct": 874,
+       "n": 1000,
+       "score": 87.4
+      }
+     },
+     "ci95": [
+      -0.24425297177990934,
+      2.4442529717799095
+     ],
+     "delta": 1.1,
+     "margin": 2.0,
+     "n": 1000,
+     "p": 3.3766456543815327e-06,
+     "se": 0.685025006302149
+    },
+    "MMLU-Pro": {
+     "R_scores": {
+      "R1": {
+       "correct": 375,
+       "n": 500,
+       "score": 75.0
+      },
+      "R2": {
+       "correct": 381,
+       "n": 500,
+       "score": 76.2
+      },
+      "R3": {
+       "correct": 373,
+       "n": 500,
+       "score": 74.6
+      }
+     },
+     "arm_flip_rate_vs_R": 0.11155555555555556,
+     "arm_scores": {
+      "1": {
+       "correct": 386,
+       "n": 500,
+       "score": 77.2
+      },
+      "2": {
+       "correct": 387,
+       "n": 500,
+       "score": 77.4
+      },
+      "3": {
+       "correct": 390,
+       "n": 500,
+       "score": 78.0
+      }
+     },
+     "ci95": [
+      -0.19912496786945155,
+      4.732458301202785
+     ],
+     "delta": 2.2666666666666666,
+     "margin": 3.0,
+     "n": 500,
+     "p": 1.6049429719700363e-05,
+     "se": 1.255028629309882
+    }
+   },
+   "verdict": "PASS"
+  }
+ },
+ "meta": {
+  "inputs": {
+   "BL": {
+    "runs/BL-K-b1-20261202-0502/rows.jsonl": "7638b96f3ac0acd2123eab142f3341e5c4fcac421436c58809d3c5e4f5355b86",
+    "runs/BL-K-b5-20261203-0722/rows.jsonl": "276fd829b392afe44be429d566bbd34f968fcffb45913573fc3af106e7ee1edd",
+    "runs/BL-K-b6-20261204-0409/rows.jsonl": "5109219b8a2fc1c5b7ca982ad25114bb2883e8e625b3ec8f43b31b25615672c7"
+   },
+   "R": {
+    "runs/R-R1-b1-20261201-2151/rows.jsonl": "ce8beab174451da6979e90b3bd4e087f9bc63001d1a651f4989c59d8b126c705",
+    "runs/R-R2-b2-20261201-2339/rows.jsonl": "e7d754e1153c5be9ddad1504110bb022d5f92206da4955ea1d4f43af38f7e23a",
+    "runs/R-R3-b3-20261202-0126/rows.jsonl": "a2e6b1a23e92aba22014bd719a019503375206130e76f039cea00c5fc7e556a8"
+   },
+   "RB": {
+    "runs/RB-K-b1-20261202-1726/rows.jsonl": "6685b5b49fb4521789066846ed002be649eff2b00f99e451eaa25ffea855e837",
+    "runs/RB-K-b5-20261203-1852/rows.jsonl": "7683552181a8fa8df82f891bc5f701aec65796320ee9d03c5ca04822c4ed15dc",
+    "runs/RB-K-b6-20261204-1456/rows.jsonl": "bd855fc3de1f98c6063153afa29d80f0392c231eedfb6c8bf128515cb854a1d1"
+   }
+  },
+  "paired_sha256": "4062b1ff690135a879ae80fe0261faf8edf8f8d9c7dba46a18543985d9c0c5e2",
+  "script_sha256": "179d28b7be6bdb55ee57ce1ed364468fa3c8eebc20bdd92b7e3098c18a3daca1"
+ }
+}
