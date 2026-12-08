@@ -93,7 +93,7 @@ R=$PWD/rb LOGDIR=$C bash launch/launch-gb300.sh                  # route B hooks
 timeout 1800 sh -c 'until curl -sf localhost:8031/v1/models >/dev/null; do sleep 10; done'
 python3 calib/run_calib.py 8031 calib/prompts.jsonl              # or your own prompts in the same format
 touch $C/capture/DUMP_HIST                                       # the hook checks every 20 s
-timeout 120 sh -c "until grep -q 'HIST dumped' $C/server.log; do sleep 5; done"   # writes miss-hist-0.json
+timeout 120 sh -c 'until grep -q "HIST dumped" "$1"; do sleep 5; done' _ "$C/server.log"   # writes miss-hist-0.json
 python3 tools/build_warmset.py $C/capture/miss-hist-0.json --capacity 4000 --out rb/rowmap-mine.json
 ```
 
