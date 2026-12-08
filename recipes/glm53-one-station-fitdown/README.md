@@ -5,9 +5,10 @@ Station GB300, with knowledge and reasoning quality not worse than the same chec
 Station's RTX PRO 6000 as a warm-expert tier makes it 22% faster for one user.
 
 This is the recipe from a preregistered study ([protocol, amendments and outcome](https://github.com/RonanLabsAI/preregistrations/tree/main/studies/fitdown-glm53-one-station)).
-What is checked against the study's freeze manifest: every file under `rb/` (route B's hooks, sidecar, warm set and
-tactics; `rb/SHA256SUMS`), and the J-M Recipes patches and slot map the baseline mounts, fetched at the same commit
-(`tools/jm-recipe.sha256`). Not byte-identical: the two launchers, rewritten for portable paths with the serve
+`tools/setup.sh` checks three things against the study's freeze manifest: the 13 route B files listed in
+`rb/SHA256SUMS` (the 9 hooks in `rb/patches/`, the 2 sidecar files, the warm set and the tactics); the 9 J-M Recipes
+files the baseline mounts, fetched at the same commit (`tools/jm-recipe.sha256`); and the 7,360-slot map it copies
+into `rb/configs/`. Not byte-identical: the two launchers, rewritten for portable paths with the serve
 arguments and container environment unchanged; and b12x, which the sidecar imports but does not run on this path
 (the counted runs mounted b12x `2cc7f66a` with a determinism patch for its own kernels; `setup.sh` fetches it
 unpatched).
@@ -84,12 +85,15 @@ The server listens on port 8031 as `glm-5.3` (OpenAI API), 256K context, one seq
 To build a warm set for your own traffic:
 
 ```bash
-C=$PWD/logs/calib-$(date +%m%d-%H%M)                             # a fresh directory each time
+# Run as a script (bash calib.sh), not pasted into an interactive shell: set -e stops it on any failure.
+set -e
+docker rm -f glm53-gb300 2>/dev/null || true                     # stop any GB300 server from this recipe first
+mkdir -p logs; C=$(mktemp -d "$PWD/logs/calib-XXXX")                            # a fresh directory each time
 R=$PWD/rb LOGDIR=$C bash launch/launch-gb300.sh                  # route B hooks, no WARM: GB300 only, counting misses
-until curl -sf localhost:8031/v1/models >/dev/null; do sleep 10; done
+timeout 1800 sh -c 'until curl -sf localhost:8031/v1/models >/dev/null; do sleep 10; done'
 python3 calib/run_calib.py 8031 calib/prompts.jsonl              # or your own prompts in the same format
 touch $C/capture/DUMP_HIST                                       # the hook checks every 20 s
-until grep -q "HIST dumped" $C/server.log; do sleep 5; done      # writes $C/capture/miss-hist-0.json
+timeout 120 sh -c "until grep -q 'HIST dumped' $C/server.log; do sleep 5; done"   # writes miss-hist-0.json
 python3 tools/build_warmset.py $C/capture/miss-hist-0.json --capacity 4000 --out rb/rowmap-mine.json
 ```
 
