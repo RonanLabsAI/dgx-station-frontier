@@ -1,0 +1,130 @@
+{
+ "c1": {
+  "all_gates_ok": true,
+  "cv": 0.0008155285746625089,
+  "mean_tps": 61.56334981043013,
+  "rounds": [
+   {
+    "completion_tokens": 8192,
+    "elapsed": 137.21048724488355,
+    "gates_ok": true,
+    "mean_decode_tps_per_reply": 67.21557357865711,
+    "round": 0,
+    "throughput_tps": 59.706661112497734,
+    "wall_s": 137.20606764801778,
+    "warm": true
+   },
+   {
+    "completion_tokens": 8192,
+    "elapsed": 133.0385882440023,
+    "gates_ok": true,
+    "mean_decode_tps_per_reply": 67.07901060360368,
+    "round": 1,
+    "throughput_tps": 61.58068442658803,
+    "wall_s": 133.0381510250736,
+    "warm": false
+   },
+   {
+    "completion_tokens": 8192,
+    "elapsed": 133.2703122990206,
+    "gates_ok": true,
+    "mean_decode_tps_per_reply": 66.9627954125254,
+    "round": 2,
+    "throughput_tps": 61.47402319231722,
+    "wall_s": 133.2698977671098,
+    "warm": false
+   },
+   {
+    "completion_tokens": 8192,
+    "elapsed": 133.00304613588378,
+    "gates_ok": true,
+    "mean_decode_tps_per_reply": 67.0917354865967,
+    "round": 3,
+    "throughput_tps": 61.5937233517124,
+    "wall_s": 133.00260782800615,
+    "warm": false
+   },
+   {
+    "completion_tokens": 8192,
+    "elapsed": 133.02952910214663,
+    "gates_ok": true,
+    "mean_decode_tps_per_reply": 67.08036320090072,
+    "round": 4,
+    "throughput_tps": 61.581465951910104,
+    "wall_s": 133.029082858935,
+    "warm": false
+   },
+   {
+    "completion_tokens": 8192,
+    "elapsed": 133.01771897193976,
+    "gates_ok": true,
+    "mean_decode_tps_per_reply": 67.08394938732174,
+    "round": 5,
+    "throughput_tps": 61.58685212962294,
+    "wall_s": 133.0172299130354,
+    "warm": false
+   }
+  ]
+ },
+ "c16": {
+  "all_gates_ok": true,
+  "cv": 0.0002534089590695944,
+  "mean_tps": 61.65622779887671,
+  "rounds": [
+   {
+    "completion_tokens": 8192,
+    "elapsed": 132.81145889684558,
+    "gates_ok": true,
+    "round": 0,
+    "throughput_tps": 61.68522644756791,
+    "wall_s": 132.80327351903543,
+    "warm": true
+   },
+   {
+    "completion_tokens": 8192,
+    "elapsed": 132.8414149421733,
+    "gates_ok": true,
+    "round": 1,
+    "throughput_tps": 61.66803606394176,
+    "wall_s": 132.84029333293438,
+    "warm": false
+   },
+   {
+    "completion_tokens": 8192,
+    "elapsed": 132.9210262708366,
+    "gates_ok": true,
+    "round": 2,
+    "throughput_tps": 61.63108484123277,
+    "wall_s": 132.91993838991039,
+    "warm": false
+   },
+   {
+    "completion_tokens": 8192,
+    "elapsed": 132.83599264291115,
+    "gates_ok": true,
+    "round": 3,
+    "throughput_tps": 61.67052435866964,
+    "wall_s": 132.8349334660452,
+    "warm": false
+   },
+   {
+    "completion_tokens": 8192,
+    "elapsed": 132.86797714512795,
+    "gates_ok": true,
+    "round": 4,
+    "throughput_tps": 61.6556764858402,
+    "wall_s": 132.8669226730708,
+    "warm": false
+   },
+   {
+    "completion_tokens": 8192,
+    "elapsed": 132.86770466086455,
+    "gates_ok": true,
+    "round": 5,
+    "throughput_tps": 61.65581724469915,
+    "wall_s": 132.8666193408426,
+    "warm": false
+   }
+  ]
+ }
+}

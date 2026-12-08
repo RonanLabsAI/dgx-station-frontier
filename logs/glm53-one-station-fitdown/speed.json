@@ -1,0 +1,25 @@
+{
+ "H3": {
+  "bl_max": 55.143,
+  "chance_rate": "1/20 under exchangeable boots",
+  "holds": true,
+  "rb_min": 67.036,
+  "rule": "RB slowest boot > BL fastest boot"
+ },
+ "boots": {
+  "BL": {
+   "speed1": 54.869,
+   "speed2": 54.919,
+   "speed3": 55.143
+  },
+  "RB": {
+   "speed1": 67.079,
+   "speed2": 67.036,
+   "speed3": 67.084
+  }
+ },
+ "mean": {
+  "BL": 54.977,
+  "RB": 67.06633333333333
+ }
+}

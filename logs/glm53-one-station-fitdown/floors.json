@@ -1,0 +1,88 @@
+{
+ "BL": {
+  "K": {
+   "arm_within_flip_rate_max": 0.026,
+   "arm_within_flip_rate_mean": 0.02333333333333333,
+   "flip_rate": 0.027333333333333334,
+   "max_flip_rate": 0.029,
+   "replicas": 3,
+   "score_spread": 0.7999999999999972,
+   "score_var": 0.1633333333333323,
+   "scores": [
+    86.0,
+    86.5,
+    85.7
+   ]
+  },
+  "MMLU-Pro": {
+   "arm_within_flip_rate_max": 0.052,
+   "arm_within_flip_rate_mean": 0.04666666666666666,
+   "flip_rate": 0.05333333333333334,
+   "max_flip_rate": 0.056,
+   "replicas": 3,
+   "score_spread": 1.6000000000000085,
+   "score_var": 0.6933333333333398,
+   "scores": [
+    75.0,
+    76.2,
+    74.6
+   ]
+  }
+ },
+ "R": {
+  "K": {
+   "flip_rate": 0.027333333333333334,
+   "max_flip_rate": 0.029,
+   "replicas": 3,
+   "score_spread": 0.7999999999999972,
+   "score_var": 0.1633333333333323,
+   "scores": [
+    86.0,
+    86.5,
+    85.7
+   ]
+  },
+  "MMLU-Pro": {
+   "flip_rate": 0.05333333333333334,
+   "max_flip_rate": 0.056,
+   "replicas": 3,
+   "score_spread": 1.6000000000000085,
+   "score_var": 0.6933333333333398,
+   "scores": [
+    75.0,
+    76.2,
+    74.6
+   ]
+  }
+ },
+ "RB": {
+  "K": {
+   "arm_within_flip_rate_max": 0.023,
+   "arm_within_flip_rate_mean": 0.022000000000000002,
+   "flip_rate": 0.027333333333333334,
+   "max_flip_rate": 0.029,
+   "replicas": 3,
+   "score_spread": 0.7999999999999972,
+   "score_var": 0.1633333333333323,
+   "scores": [
+    86.0,
+    86.5,
+    85.7
+   ]
+  },
+  "MMLU-Pro": {
+   "arm_within_flip_rate_max": 0.046,
+   "arm_within_flip_rate_mean": 0.044000000000000004,
+   "flip_rate": 0.05333333333333334,
+   "max_flip_rate": 0.056,
+   "replicas": 3,
+   "score_spread": 1.6000000000000085,
+   "score_var": 0.6933333333333398,
+   "scores": [
+    75.0,
+    76.2,
+    74.6
+   ]
+  }
+ }
+}

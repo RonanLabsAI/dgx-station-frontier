@@ -1,0 +1,40 @@
+{"id": 0, "prompt": "Write a Rust function that merges k sorted vectors into one sorted vector using a binary heap. Include tests.", "thinking": true}
+{"id": 1, "prompt": "Implement an LRU cache in Go with O(1) get and put, and explain the design.", "thinking": false}
+{"id": 2, "prompt": "Write a SQL query that finds, for each customer, their three most recent orders and the running total of order value.", "thinking": false}
+{"id": 3, "prompt": "Refactor this JavaScript callback code into async/await and explain each change: fs.readFile(a, (e, d) => { if (e) return cb(e); fs.writeFile(b, d, cb); });", "thinking": true}
+{"id": 4, "prompt": "Write a C program that reads a CSV file of integers and prints the median of each column.", "thinking": false}
+{"id": 5, "prompt": "Explain the difference between optimistic and pessimistic locking in databases, with examples of when to use each.", "thinking": false}
+{"id": 6, "prompt": "Write a TypeScript React component for a paginated table with sorting by any column.", "thinking": true}
+{"id": 7, "prompt": "Write a Python script that downloads a list of URLs concurrently with asyncio and aiohttp, with retries and a timeout.", "thinking": false}
+{"id": 8, "prompt": "Prove that the square root of 2 is irrational.", "thinking": false}
+{"id": 9, "prompt": "Solve: a train leaves at 9:00 at 80 km/h, another leaves the same station at 10:30 at 120 km/h in the same direction. When does the second catch the first?", "thinking": true}
+{"id": 10, "prompt": "Find all real solutions of x^4 - 5x^2 + 4 = 0 and explain each step.", "thinking": false}
+{"id": 11, "prompt": "Compute the derivative of f(x) = x^x and explain the method.", "thinking": false}
+{"id": 12, "prompt": "What is the expected number of coin flips to get two heads in a row? Derive it.", "thinking": true}
+{"id": 13, "prompt": "Explain eigenvalues and eigenvectors to a first-year engineering student, with a 2x2 worked example.", "thinking": false}
+{"id": 14, "prompt": "Summarize the causes of the First World War in about 300 words.", "thinking": false}
+{"id": 15, "prompt": "Write a short story, about 400 words, about a lighthouse keeper who receives a letter from the future.", "thinking": true}
+{"id": 16, "prompt": "Write a persuasive op-ed arguing that cities should replace parking minimums with market pricing.", "thinking": false}
+{"id": 17, "prompt": "Explain how mRNA vaccines work, for a general audience.", "thinking": false}
+{"id": 18, "prompt": "Compare the economic policies of Keynesian and monetarist schools in a table and short discussion.", "thinking": true}
+{"id": 19, "prompt": "Describe the water cycle and how climate change affects precipitation patterns.", "thinking": false}
+{"id": 20, "prompt": "Translate into French and then explain any idioms: 'It is raining cats and dogs, so let us call it a day and hit the hay.'", "thinking": false}
+{"id": 21, "prompt": "\u8bf7\u7528\u4e2d\u6587\u89e3\u91ca\u4ec0\u4e48\u662f\u91cf\u5b50\u7ea0\u7f20\uff0c\u5e76\u4e3e\u4e00\u4e2a\u7b80\u5355\u7684\u4f8b\u5b50\u3002", "thinking": true}
+{"id": 22, "prompt": "\u7528\u4e2d\u6587\u5199\u4e00\u9996\u5173\u4e8e\u79cb\u5929\u7684\u73b0\u4ee3\u8bd7\uff0c\u5927\u7ea6\u5341\u4e8c\u884c\u3002", "thinking": false}
+{"id": 23, "prompt": "Erkl\u00e4re auf Deutsch den Unterschied zwischen Wetter und Klima.", "thinking": false}
+{"id": 24, "prompt": "Explique en espagnol comment fonctionne une blockchain, en termes simples.", "thinking": true}
+{"id": 25, "prompt": "You are a support agent. A customer says their order arrived damaged and they want a refund but lost the receipt. Write the reply.", "thinking": false}
+{"id": 26, "prompt": "Draft a project plan with milestones for migrating a monolithic web app to microservices over six months.", "thinking": false}
+{"id": 27, "prompt": "Write a JSON schema for a library management system with books, members, and loans, then an example document.", "thinking": true}
+{"id": 28, "prompt": "Given this list of tasks with durations and dependencies, find the critical path: A(3), B(2, after A), C(4, after A), D(1, after B and C), E(2, after D).", "thinking": false}
+{"id": 29, "prompt": "Write a bash one-liner that counts unique IP addresses in an nginx access log and shows the top 10.", "thinking": false}
+{"id": 30, "prompt": "Explain how TCP congestion control works, including slow start and fast recovery.", "thinking": true}
+{"id": 31, "prompt": "Design a rate limiter for an API gateway and discuss token bucket vs sliding window.", "thinking": false}
+{"id": 32, "prompt": "Explain the attention mechanism in transformers with the equations and an intuition.", "thinking": false}
+{"id": 33, "prompt": "Write a Python implementation of Dijkstra's algorithm and analyze its complexity.", "thinking": true}
+{"id": 34, "prompt": "What are the main differences between TCP and QUIC? Answer in bullet points.", "thinking": false}
+{"id": 35, "prompt": "Write a limerick about a cat who learns to code, then explain its meter.", "thinking": false}
+{"id": 36, "prompt": "Explain the pathophysiology of type 2 diabetes and first-line treatment options.", "thinking": true}
+{"id": 37, "prompt": "A pilot is planning a VFR cross-country flight. List the preflight planning items required and explain fuel reserve rules.", "thinking": false}
+{"id": 38, "prompt": "Write a regular expression that validates IPv4 addresses and explain each part.", "thinking": false}
+{"id": 39, "prompt": "Explain how a compiler's register allocator works using graph coloring.", "thinking": true}
