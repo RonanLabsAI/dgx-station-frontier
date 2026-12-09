@@ -116,11 +116,11 @@ setup (MTU 9000, PFC on priority 3, RoCEv2 GID 3), so the fix is to list both de
 | Link measurement | One rail | Two rails | Receipt |
 |---|---|---|---|
 | RDMA write, GPU memory, Data Direct, Gb/s | 392.16 | 392.16 + 392.14 = 784.3 | [log](../../logs/fabric-data-direct/dual-rail-2026-11-25.log) |
-| nccl-tests all_reduce `1 GiB` bus bandwidth, stock NCCL, GB/s | 42.34 | 91.12 (729 Gb/s, 91% of 800) | [log](../../logs/fabric-data-direct/dual-rail-2026-11-25.log) |
+| nccl-tests all_reduce `1 GiB` bus bandwidth, stock NCCL, GB/s | 42.34 | 91.12 (91% of the two rails' line rate) | [log](../../logs/fabric-data-direct/dual-rail-2026-11-25.log) |
 | nccl-tests all_reduce `16 MiB` bus bandwidth, stock NCCL, GB/s | 40.81 | 69.26 | [log](../../logs/fabric-data-direct/dual-rail-2026-11-25.log) |
 <!-- /results -->
 
-Host-memory RDMA tops out at about 230 Gb/s total, one port or two, so a host-memory perftest understates the link. Test
+Host-memory RDMA tops out at about 229 Gb/s total, one port or two, so a host-memory perftest understates the link. Test
 with GPU memory (`--use_cuda_bus_id=<GB300> --use_cuda_dmabuf --use_data_direct`).
 
 **tuner3 is wrong for two rails.** Above `1 MB` it forces Simple with 8 channels. On two rails that costs about
@@ -159,8 +159,8 @@ harness of the October tables, so compare these decode numbers only with each ot
 
 What these say:
 
-- **Two rails with tuner4 win almost everywhere.** Prefill is 26-37% faster and C32 decode 11% faster than one rail.
-- **C8 decode is 3-6% slower on two rails**, consistent across repetitions. tuner3 and tuner4 choose the same
+- **Two rails with tuner4 win almost everywhere.** Prefill is 33-45% faster and C32 decode 11% faster than one rail.
+- **C8 decode is 3-7% slower on two rails**, consistent across repetitions. tuner3 and tuner4 choose the same
   setting at C8's message sizes, so the tuner cannot recover it; splitting mid-size messages over two NICs likely costs
   a little.
 - **tuner3 + 4 QPs ran fine in the engine on two rails.** In nccl-tests the external tuner plugin hung under OpenMPI
