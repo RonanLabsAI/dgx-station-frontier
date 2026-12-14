@@ -1,0 +1,62 @@
+# DeepSeek-V4.1-Flash-1214 TensorFold Keeper (--vision) + 2x GB300 TP=2 Receipts (2026-12-14)
+# Hosts: station-left (GB300 256,703 MiB) + station-right (GB300 256,703 MiB); both RTX PRO 6000s idle
+# Fabric: Dual-rail 400G RoCE v2 (mlx5_0 192.168.102.1<->.2, mlx5_1 192.168.101.1<->.2, gid_index=3, BF16 RDMA all-gather)
+# Binary: RonanLabsAI/TensorFold feat/dsv41-1214-prefill-evict @dd538c4ba (-Dsm=103 -Dnative-fp-decode=true -Doptimize=fast)
+
+## 1. 1x GB300 Keeper Build (--vision ON, zero tuning env vars, 58s boot, 246,624 MiB VRAM, host_e=74, draft_host=0)
+C1 code=364.08 tok/s (sha=f4d78370c680e65a) | chat=256.34 / 256.7 tok/s (sha=db3019e99b26213d, det=True) | math=383.09 tok/s (sha=d46e7d9dbdb22912)
+Prefill 2k (2141+32 tok): 0.4851s (sha=0ea5c4a2dac9cfc1)
+Batches: C2=332.87 tok/s (med=197.27) | C4=433.9 tok/s (med=109.05) | C8=766.74 tok/s (med=95.91) | C16=1041.05 tok/s (med=65.13)
+
+1x GB300 Live HTTP Vision (3/3 PASS): PNG Red='Red' (0.125-0.267s, 202 ptok) | JPEG Blue='Blue' (0.131s, 202 ptok) | 1214 CUA role=tool PNG Green='The screen is solid **green**.' (0.244s, 487 ptok)
+
+## 2. 2x GB300 TP=2 Arm 1 (dual-rail mlx5_0,mlx5_1, --vision ON, R=96, 131K ctx, 32.9s boot, 164.1/162.7 GiB VRAM)
+C1 code=412.9 tok/s (sha=16bde80328a227df) | chat=284.61 / 289.95 tok/s (sha=d5e6edf8a724bcef, det=True) | math=417.73 tok/s (sha=33c774d0bf363dee)
+Prefill 2k (2141+32 tok): 0.3557s (sha=0ea5c4a2dac9cfc1)
+Batches: C2=457.21 tok/s (med=228.96) | C4=641.67 tok/s (med=168.22) | C8=1093.2 tok/s (med=143.17) | C16=1482.36 tok/s (med=95.22)
+
+TP=2 Live Cross-Station HTTP Vision (3/3 PASS): PNG Red='Red' (0.595s) | JPEG Blue='Blue' (0.114s) | 1214 CUA role=tool PNG Green='The screen is solid **green**.' (3.146s)
+TP=2 Prefill (sha=e300eb9edee3df79): 2,557 tok=0.3245s (7,879.8 tok/s) | 11,427 tok=1.3537s (8,441.3 tok/s) | 22,987 tok=2.6701s (8,609.0 tok/s)
+TP=2 3-Tool Parallel Turn: 3/3 calls in 1.02s (23 reasoning tok); multi-turn synthesis 1.24s; math thinking=True 0.45s (280.9 tok/s)
+
+## 3. 2x GB300 TP=2 D0 (--no-drafts parity check, 32s boot, 157.8 GiB/GPU)
+C1 code=181.49 tok/s (sha=16bde80328a227df) | chat=181.7 / 181.78 tok/s (sha=d5e6edf8a724bcef, det=True) | math=181.79 tok/s (sha=33c774d0bf363dee)
+Prefill 2k (2141+32 tok): 0.4692s (sha=0ea5c4a2dac9cfc1)
+Batches: C16=1419.17 tok/s (med=88.86)
+
+## 4. 2x GB300 TP=2 CHAMPION (dual-rail mlx5_0,mlx5_1, R=128, L2_PREFETCH=0, NATIVE_HC=0, DRAFT_MS=0.25, 32s boot, 162.8 GiB/GPU) — Hot
+C1 code=444.72 tok/s (sha=16bde80328a227df) | chat=289.92 / 290.23 tok/s (sha=d5e6edf8a724bcef, det=True) | math=416.67 tok/s (sha=33c774d0bf363dee)
+Prefill 2k (2141+32 tok): 0.3565s (sha=0ea5c4a2dac9cfc1)
+Batches: C2=486.28 tok/s (med=268.55) | C4=754.06 tok/s (med=206.08) | C8=1160.19 tok/s (med=151.41) | C16=1653.48 tok/s (med=106.92)
+
+Champion Pass 1 peaks: C2=506.69 (med=265.18) | C4=779.63 (med=208.65)
+Champion C32 (TF_DS_STREAMS=32 TF_DS_WINDOW=131072): pass1=1,933.64 tok/s (med=62.84) | pass2=1,985.81 tok/s (med=64.02)
+
+## 5. Ablation A: 1-Rail RoCE (mlx5_0 only, R=128, L2_PREFETCH=0, NATIVE_HC=0, DRAFT_MS=0.25)
+C1 code=433.15 tok/s (sha=16bde80328a227df) | chat=289.46 / 289.77 tok/s (sha=d5e6edf8a724bcef, det=True) | math=416.66 tok/s (sha=33c774d0bf363dee)
+Prefill 2k (2141+32 tok): 0.3833s (sha=0ea5c4a2dac9cfc1)
+Batches: C2=437.16 tok/s (med=220.03) | C4=731.72 tok/s (med=197.41) | C8=1149.28 tok/s (med=151.18) | C16=1614.4 tok/s (med=104.5)
+
+1-Rail PF=0 C32: pass1=1,845.64 tok/s (med=59.95) | pass2=1,945.30 tok/s (med=62.85)
+
+## 6. Ablation B: L2_PREFETCH=1 (1-Rail mlx5_0, R=128, NATIVE_HC=0, DRAFT_MS=0.25)
+C1 code=385.58 tok/s (sha=16bde80328a227df) | chat=238.7 / 238.62 tok/s (sha=d5e6edf8a724bcef, det=True) | math=359.63 tok/s (sha=33c774d0bf363dee)
+Prefill 2k (2141+32 tok): 0.3963s (sha=0ea5c4a2dac9cfc1)
+Batches: C2=439.74 tok/s (med=221.95) | C4=726.75 tok/s (med=184.03) | C8=1123.46 tok/s (med=147.4) | C16=1542.26 tok/s (med=101.73)
+
+1-Rail PF=1 C32: pass1=1,699.82 tok/s (med=55.57) | pass2=1,760.91 tok/s (med=57.49)
+
+## 7. Ablation C: MXFP8 Dense on TP=2 (TF_DS_DENSE_MXFP8=1, dual-rail, R=128, L2_PREFETCH=1, NATIVE_HC=1, 155.3 GiB/GPU)
+C1 code=404.66 tok/s (sha=9d74479227ed7c7e) | chat=237.59 / 237.94 tok/s (sha=11a9bccd9db5adce, det=True) | math=426.36 tok/s (sha=7b3bddaf7b6a0d2d)
+Prefill 2k (2141+32 tok): 0.3705s (sha=0ea5c4a2dac9cfc1)
+Batches: C4=673.18 tok/s (med=185.02) | C8=899.74 tok/s (med=115.88) | C16=1218.52 tok/s (med=79.69)
+
+MXFP8 Dense C32: pass1=1,555.02 tok/s (med=51.17) | pass2=1,583.67 tok/s (med=51.27)
+
+## 8. Long-Context Two-Hop Needle Check on 1214 (TP=2, 131K ctx): 6/6 PASSED
+  64k_pos1: pt=51498 elapsed=19.291s (2669.5 tok/s) ok=True expected=COBALT-982 answer='COBALT-982'
+  64k_pos2: pt=51497 elapsed=5.82s (8848.4 tok/s) ok=True expected=AMBER-441 answer='AMBER-441'
+  64k_pos3: pt=51496 elapsed=5.811s (8861.2 tok/s) ok=True expected=QUARTZ-713 answer='QUARTZ-713'
+  110k_pos1: pt=88325 elapsed=18.381s (4805.3 tok/s) ok=True expected=SILVER-529 answer='SILVER-529'
+  110k_pos2: pt=88326 elapsed=10.126s (8723.0 tok/s) ok=True expected=COPPER-604 answer='COPPER-604'
+  110k_pos3: pt=88326 elapsed=10.144s (8707.4 tok/s) ok=True expected=NICKEL-837 answer='NICKEL-837'

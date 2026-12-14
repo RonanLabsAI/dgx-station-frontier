@@ -121,13 +121,15 @@ lifted every single-GPU concurrency point without touching the RTX PRO 6000:
 
 ### 2. Vision / multimodal status on `1214`
 
-- **TensorFold `TF_DS_VISION=1`:** Extracting `gate_bias_vl.safetensors` (`65` KB, 40 layers from `1214`) and
-  `torch_fmha_sm120.cubin` (`617` KB, Blackwell `sm_100` FMHA) let TensorFold boot with the vision tower resident
-  (`60` s, `246.6` GiB VRAM, `host_e=74`) at `<0.6%` text penalty (`363.49` code / `382.30` math / `1,033.4` C16).
-  However, TensorFold's `dsv41` server wiring is incomplete (`dsv41/lanes.zig:780` still refuses `s.images.len > 0`
-  with `HTTP 400`), so HTTP image inputs are not yet served by TensorFold.
+- **TensorFold native HTTP vision (`--vision`, [RonanLabsAI/TensorFold#1](https://github.com/RonanLabsAI/TensorFold/pull/1)):**
+  After extracting `gate_bias_vl.safetensors` (`65` KB, 40 layers from `1214`) and `torch_fmha_sm120.cubin` (`617` KB,
+  Blackwell `sm_100` FMHA), we finished wiring TensorFold's OpenAI HTTP vision path end-to-end (including `1214`
+  `role="tool"` / `tool_result` image blocks and cross-rank `sendImages` replication for `TP=2`). Both `1× GB300`
+  (`58` s boot, `246.6` GiB VRAM, `host_e=74`, `0` host draft experts) and `2× GB300 TP=2` (`32.9` s boot,
+  `164.1 / 162.7` GiB VRAM) passed **3/3 live HTTP vision checks** — PNG (`'Red'`, `0.125–0.267` s), JPEG (`'Blue'`,
+  `0.114–0.131` s), and `1214` CUA `role="tool"` PNG (`'The screen is solid **green**.'`, `0.244` s on `1× GB300`).
 - **vLLM M3 (`1214`):** Passed end-to-end multimodal PNG verification on both `U300` (`'Red'` in `0.226` s, `202`
-  prompt tokens) and `mix-v1` (`'Red'` in `0.232` s). Use vLLM M3 for `1214` vision and `tool_result` image testing.
+  prompt tokens) and `mix-v1` (`'Red'` in `0.232` s).
 
 ### 3. vLLM M3 `U300` vs `mix-v1` same-day A/B on `1214`
 
@@ -148,12 +150,63 @@ with a heterogeneous-layer `peer_server2_u300.py` sidecar (`94` s boot, `560` gr
 
 *\*vLLM M3 remains non-deterministic at `T=0` (distinct hashes across arms). Because `U300` halves the KV pool and regressed C16, keep `rowmap-mix-v1.json` as the default M3 map unless pure 64K+ prefill or C32 dominates.*
 
+## Two-Station `2× GB300 TP=2` + Keeper Build (`--vision`)
+
+Once `station-right` cleared, we baked our single-Station keeper defaults (`TF_DS_HOST_DRAFT_EXPERTS=0`,
+`TF_DS_PLAIN_STREAMS=8` with C4 `K=2` cap, `TF_DS_DRAFT_MS=0.35`, `sm_103a` split-prefill) plus end-to-end HTTP
+vision (`--vision`) into [RonanLabsAI/TensorFold#1](https://github.com/RonanLabsAI/TensorFold/pull/1) (`dd538c4ba`),
+verified zero-env-var `1× GB300` (`58` s boot, `364.08` C1 code, `383.09` C1 math, `766.74` C8, `1,041.05` C16, `3/3`
+vision, `5/5` SHA-256), and scaled `1214` across both Stations (`station-left` + `station-right`) over **dual-rail
+400G RoCE v2** (`mlx5_0` + `mlx5_1`, `gid_index=3`, `0` Grace offload experts, `92+` GiB free HBM per GB300, both RTX
+PRO 6000s completely idle). Every number below comes from
+[`two-station-tp2-2026-12-14.log`](../../logs/dsv41-flash-1214-one-station/two-station-tp2-2026-12-14.log).
+
+### Champion `2× GB300 TP=2` vs Tuned `1× GB300` (`5/5` SHA-256 `D1 == D0` bit-exact)
+
+<!-- results -->
+| Metric | TensorFold `1× GB300` Tuned | TensorFold `2× GB300 TP=2` Champion | Gain vs `1×` | `TP=2` `D1 == D0` SHA-256 | Receipt |
+|---|---|---|---|---|---|
+| Boot time (`0` Grace experts on `TP=2`) | `57–60` s (`244–247` GiB) | **`32` s** (`162.8` GiB/GPU) | **1.8× faster** | | [log](../../logs/dsv41-flash-1214-one-station/two-station-tp2-2026-12-14.log) |
+| C1 Code, tok/s | 365.52 | **444.72** (`D0`: `181.49`) | **+21.7%** (+45.9% vs init) | `16bde80328a227df` (exact) | [log](../../logs/dsv41-flash-1214-one-station/two-station-tp2-2026-12-14.log) |
+| C1 Chat (run 1 / rep), tok/s | 255.76 / 256.42 | **289.92 / 290.23** (`D0`: `181.78`) | **+13.2%** | `d5e6edf8a724bcef` (exact) | [log](../../logs/dsv41-flash-1214-one-station/two-station-tp2-2026-12-14.log) |
+| C1 Math, tok/s | 384.52 | **416.67** (`D0`: `181.79`) | **+8.4%** | `33c774d0bf363dee` (exact) | [log](../../logs/dsv41-flash-1214-one-station/two-station-tp2-2026-12-14.log) |
+| Prefill `2,141` + `32` tok, s | 0.4851 | **0.3565** (`D0`: `0.4692`) | **1.36×** | `0ea5c4a2dac9cfc1` (exact) | [log](../../logs/dsv41-flash-1214-one-station/two-station-tp2-2026-12-14.log) |
+| Batch C2 aggregate (med), tok/s | 384.14 (201.9) | **506.69** pass 1 / **486.28** hot (268.6) | **+31.9%** | | [log](../../logs/dsv41-flash-1214-one-station/two-station-tp2-2026-12-14.log) |
+| Batch C4 aggregate (med), tok/s | 516.06 (133.1) | **779.63** pass 1 / **754.06** hot (208.7) | **+51.1%** (beats M3 `647`) | | [log](../../logs/dsv41-flash-1214-one-station/two-station-tp2-2026-12-14.log) |
+| Batch C8 aggregate (med), tok/s | 766.51 (95.9) | **1,160.19** (151.4) | **+51.4%** (beats M3 `1,119`) | | [log](../../logs/dsv41-flash-1214-one-station/two-station-tp2-2026-12-14.log) |
+| Batch C16 aggregate (med), tok/s | 1,039.25 (65.0) | **1,653.48** (106.9) (`D0`: `1,419.2`) | **+59.1%** | | [log](../../logs/dsv41-flash-1214-one-station/two-station-tp2-2026-12-14.log) |
+| Batch C32 aggregate (med), tok/s | 1,347.81 (42.2) | **1,985.81** (64.0) (`1,933.6` pass 1) | **+47.3%** | | [log](../../logs/dsv41-flash-1214-one-station/two-station-tp2-2026-12-14.log) |
+| Prefill `23.0K` / `51.5K` / `88.3K`, tok/s | `6,462` (`23K`) | **`8,609` / `8,861` / `8,723`** | **+33.2%** (`23K`) | `e300eb9edee3df79` (`23K`) | [log](../../logs/dsv41-flash-1214-one-station/two-station-tp2-2026-12-14.log) |
+| Long-context two-hop needle (`51.5K` & `88.3K`) | — | **6/6 (100% PASS)** | | | [log](../../logs/dsv41-flash-1214-one-station/two-station-tp2-2026-12-14.log) |
+| Native HTTP Vision (`--vision`) | **3/3 PASS** (`0.13–0.24` s) | **3/3 PASS** (`0.11` s JPEG, CUA `role=tool`) | | | [log](../../logs/dsv41-flash-1214-one-station/two-station-tp2-2026-12-14.log) |
+<!-- /results -->
+
+### Controlled `TP=2` ablations (what helped and what hurt)
+
+- **Always disable `L2_PREFETCH` on GB300 `TP=2` (`TF_DS_L2_PREFETCH=0`):** Enabling `L2_PREFETCH=1` on single-rail
+  `mlx5_0` regressed C1 code by `-47.6 tok/s` (`385.58` vs `433.15`), C1 math by `-57.0 tok/s` (`359.63` vs `416.66`),
+  and C32 by `-184.4 tok/s` (`1,760.91` vs `1,945.30`). Turning it off gave `+10.5%` to `+15.9%` free across the board.
+- **Dual-rail 400G RoCE (`mlx5_0,mlx5_1`) beats single-rail at every point:** With `L2_PREFETCH=0`, dual-rail beat
+  single-rail across every metric (`444.7` vs `433.2` C1 code, `506.7 / 486.3` vs `437.2` C2, `754.1` vs `731.7` C4,
+  `1,160.2` vs `1,149.3` C8, `1,653.5` vs `1,614.4` C16, `1,985.8` vs `1,945.3` C32, and `0.3565` s vs `0.3833` s 2K
+  prefill), with identical SHA-256 output hashes across `1-rail`, `2-rail`, `D1`, `D0`, and `--vision`.
+- **Keep `TF_DS_NATIVE_HC=0` and BF16 dense (`TF_DS_DENSE_MXFP8=0`) on `TP=2`:** `NATIVE_HC=1` cost `-58 tok/s` at C1
+  and changed greedy hashes; `TF_DS_DENSE_MXFP8=1` saved `7.5 GiB`/GPU (`155.3` vs `162.8` GiB) and reached `426.4` C1
+  math, but dropped C8 (`900` vs `1,160`), C16 (`1,219` vs `1,653`), and C32 (`1,584` vs `1,986`) and broke BF16 hash
+  parity.
+- **`6/6` two-hop long-context retrieval on `1214`:** All 6 two-hop needle probes across `51.5K` (`COBALT-982`,
+  `AMBER-441`, `QUARTZ-713`) and `88.3K` (`SILVER-529`, `COPPER-604`, `NICKEL-837`) contexts passed at `8,707–8,861`
+  tok/s prefill (comparing favorably to `1017`'s `5/6` at `63K` and `4/6` at `125K` in
+  [`recipes/dsv41-flash-sidecar/`](../dsv41-flash-sidecar/README.md)).
+
 ## What this does not show
 
-- **No scored quality benchmark yet.** This evaluation checked functional tool calling, multi-turn synthesis,
-  end-to-end multimodal PNG classification on vLLM M3, math (`7^100 mod 13 = 9` with thinking off and on), and `D1`
-  vs `D0` greedy hash parity. It did not run GSM8K, MMLU-Pro, or a long-context needle sweep on `1214`.
-- **Two-Station runs (`TP=2` and `DP2`) pending.** `station-right` GB300 was occupied during this window.
+- **No broad scored coding/reasoning suite yet.** This evaluation verified throughput, `5/5` `D1 == D0` greedy hash
+  parity across `1×` and `2× TP=2`, functional 3-tool parallel calling and multi-turn synthesis, live multimodal
+  PNG/JPEG/`role="tool"` classification on both TensorFold (`--vision`) and vLLM M3, and `6/6` two-hop long-context
+  needle retrieval (`51.5K–88.3K`). It did not run SWE-bench, LiveCodeBench, GSM8K, or MMLU-Pro on `1214`.
+- **`DP2` vLLM M3 run on `1214`:** Not re-run here; expected to mirror `1017`'s ~`2×` replica scaling (`~5,774` tok/s
+  C64 across both Stations when occupying both RTX PRO 6000s).
 
 ## Hardware and launch
 
@@ -161,23 +214,37 @@ Hardware: one NVIDIA DGX Station GB300 (`256,703 MiB` HBM3e, `power.limit` `1,30
 LPDDR5X) and its PCIe RTX PRO 6000 Blackwell Max-Q (`97,887 MiB`, `power.limit` `300` W). Driver `595.99.02`, CUDA
 `13.2`, kernel `7.0.0-1019-nvidia-64k`, Ubuntu `24.04.4` LTS.
 
-### 1. TensorFold Fleet v3.6.1 (`1` GB300)
+### 1. TensorFold Keeper Build (`1× GB300` and `2× GB300 TP=2`, `--vision`)
 
 Pre-build the `sm_103` AOT kit (`361` Triton cubins + `4` EXL3 cubins + `4` RoPE `.f32` tables + `engram.json` +
-`dsv41_token_map.json`) and one-time `TP=1` rank cache (`286 GiB`, `96,374` entries) from
-[RonanLabsAI/TensorFold](https://github.com/RonanLabsAI/TensorFold) (`ronanlabs/gb300-fleet-v3` @`ccb62ef3a463`), then
-serve directly on the GB300:
+`dsv41_token_map.json` + `gate_bias_vl.safetensors` + `torch_fmha_sm120.cubin`) and one-time rank cache from
+[RonanLabsAI/TensorFold#1](https://github.com/RonanLabsAI/TensorFold/pull/1) (`feat/dsv41-1214-prefill-evict`
+@`dd538c4ba`), then serve on one Station (`58` s boot, zero tuning env vars) or two Stations (`32` s boot, `0` Grace
+experts, dual-rail 400G RoCE):
 
 ```bash
-CUDA_VISIBLE_DEVICES=<GB300_UUID> TF_DS_VISION=0 \
+# 1x GB300 Keeper (zero tuning env vars, HTTP vision ON, RTX PRO 6000 idle):
+CUDA_VISIBLE_DEVICES=<GB300_UUID> \
   tensorfold-native serve /models/hf/deepseek-ai__DeepSeek-V4.1-Flash-1214 \
-    --host 127.0.0.1 --port 8010 \
+    --host 127.0.0.1 --port 8010 --vision \
     --parallel 16 --context 65536 --temperature 0 \
     --cache-dir /models/dsv41-1214/rank-cache \
     --cubin-dir /models/dsv41-1214/cubins
+
+# 2x GB300 TP=2 Champion (dual-rail 400G RoCE, both RTX PRO 6000s idle; run rank 0 on station-left, rank 1 on station-right):
+TF_RDMA_DEV=mlx5_0,mlx5_1 TF_RDMA_GID_INDEX=3 TF_RDMA_PORT=19055 \
+TF_DS_MAX_ROWS=128 TF_DS_L2_PREFETCH=0 TF_DS_NATIVE_HC=0 TF_DS_DRAFT_MS=0.25 \
+TF_DS_STREAMS=32 TF_DS_WINDOW=131072 \
+CUDA_VISIBLE_DEVICES=<GB300_UUID> \
+  tensorfold-native serve /models/hf/deepseek-ai__DeepSeek-V4.1-Flash-1214 \
+    --host 0.0.0.0 --port 8010 --vision \
+    --world 2 --rank <0|1> --peer <PEER_IP>:19055 \
+    --parallel 32 --context 131072 --temperature 0 \
+    --cache-dir /models/dsv41-1214/rank-cache-tp2 \
+    --cubin-dir /models/dsv41-1214/cubins
 ```
 
-Add `--no-drafts` to reproduce the `D0` parity run.
+Add `--no-drafts` to reproduce the `D0` parity runs.
 
 ### 2. vLLM MegaMoE Grace-only (`1` GB300) and M3 Sidecar (`1` GB300 + `1` RTX PRO 6000)
 
