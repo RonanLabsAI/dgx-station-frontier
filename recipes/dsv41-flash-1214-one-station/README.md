@@ -80,17 +80,80 @@ greedy checks (`code`, `chat`, `chat_repeat`, `math`, `prefill_2k`).
   UVA, and `nightly-af7f9488` has no `--no-enable-flashinfer-autotune` flag. We stopped the run rather than wait
   indefinitely.
 
+## Same-day speedup follow-up
+
+After the initial 3-engine bring-up, we ran four targeted optimization avenues on the same Station (`station-left`,
+same `1214` checkpoint). Every number below comes from
+[`one-station-speedups-2026-12-14.log`](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log).
+
+### 1. TensorFold `1` GB300 speedups (RTX PRO 6000 idle, `5/5` SHA-256 bit-exact)
+
+Moving the `128` drafter experts into HBM (`TF_DS_HOST_DRAFT_EXPERTS=0`, `70/384` Grace experts), pairing with
+`TF_DS_PLAIN_STREAMS=4` (or `8` with a C4 `K=2` cap), `TF_DS_DRAFT_MS=0.35`, `TF_DS_NATIVE_HC=1`, V17 `TF_DS_ROUND_MS`,
+and unlocking C32 via `TF_DS_WINDOW=131072` (`32 × 4096` chunk rows, `host_e=76`, `57` s boot, `244.0` GiB VRAM)
+lifted every single-GPU concurrency point without touching the RTX PRO 6000:
+
+<!-- results -->
+| TensorFold `1` GB300 (`TF_DS_VISION=0`) | Clean warm baseline | Tuned / Speedup build | Gain | SHA-256 parity | Receipt |
+|---|---|---|---|---|---|
+| C1 Code, tok/s | 347.73 | **365.52** | +5.1% (+19.9% vs init) | `f4d78370c680e65a` (exact) | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+| C1 Chat (run 1 / rep), tok/s | 239.55 / 239.64 | **255.76 / 256.42** | +6.8–7.0% | `db3019e99b26213d` (exact) | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+| C1 Math, tok/s | 361.36 | **384.52** | +6.4% (+19.0% vs init) | `d46e7d9dbdb22912` (exact) | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+| Batch C2 aggregate (med), tok/s | 330.51 (189.72) | **384.14** (201.87) | +16.2% | | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+| Batch C4 aggregate (`K=2` cap, med), tok/s | 377.84 (96.84) | **516.06** (133.05) | **+36.6%** | | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+| Batch C8 aggregate (med), tok/s | 643.47 (81.45) | **766.51** (95.88) | **+19.1%** | | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+| Batch C16 aggregate (med), tok/s | 1,040.69 (65.10) | 1,039.25 (65.01) | flat | | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+| Batch C32 aggregate (`TF_DS_WINDOW=131072`), tok/s | (unsupported at 64K) | **1,347.81** (42.19) | **+29.5% vs C16** | | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+| Split-prefill `22,987` tok (V16/V15/RT=4), s | 3.7689 (`6,099` tok/s) | **3.5575** (`6,462` tok/s) | **+5.9%** | `e300eb9edee3df79` (exact) | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+| Warm `3`-tool parallel turn, s | 2.50 (cold) | **0.51–0.54** (warm) | 4.6x | | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+<!-- /results -->
+
+- **Why the initial `2.50` s tool-call outlier vanished:** Cold turn 1 was `1.975` s cold TTFT + `0.524` s decode
+  (`336` tok/s). Warm 3-tool parallel turns run in `0.51–0.54` s.
+- **Why we killed a TensorFold RTX PRO 6000 sidecar:** Sweeping `TF_DS_HOST_EXPERTS_PER_LAYER` at C16 (`60` →
+  `1,041.55`, `70` → `1,039.25`, `90` → `986.57`, `110` → `790.73` tok/s) and logging `TF_DS_HOT_SWAP_STATS` showed
+  Grace fetches are already `0.8–1.5%` (layer 39: `186 / 23,937 = 0.78%`). TensorFold C16 at `host_e=60–70` is
+  single-GPU HBM3e/compute-bound, not Grace-C2C-bound.
+- **Split-memory prefill kernel upgrade (`feat/dsv41-1214-prefill-evict`):** Adding `sm_103a` hardware scaled FP4
+  conversion (`cvt.rn.bf16x2.e2m1x2.scaled::n2::ue8m0`), V15 uniform Grace/HBM CTA interleaving, and `RT=4` (`64`-row)
+  tiles improved `22,987`-token prefill by `+5.9%` (`3.7689` s → `3.5575` s) and `11,427`-token prefill by `+2.3%`
+  (`1.8759` s → `1.8344` s), with bit-exact output (`sha=e300eb9edee3df79`).
+
+### 2. Vision / multimodal status on `1214`
+
+- **TensorFold `TF_DS_VISION=1`:** Extracting `gate_bias_vl.safetensors` (`65` KB, 40 layers from `1214`) and
+  `torch_fmha_sm120.cubin` (`617` KB, Blackwell `sm_100` FMHA) let TensorFold boot with the vision tower resident
+  (`60` s, `246.6` GiB VRAM, `host_e=74`) at `<0.6%` text penalty (`363.49` code / `382.30` math / `1,033.4` C16).
+  However, TensorFold's `dsv41` server wiring is incomplete (`dsv41/lanes.zig:780` still refuses `s.images.len > 0`
+  with `HTTP 400`), so HTTP image inputs are not yet served by TensorFold.
+- **vLLM M3 (`1214`):** Passed end-to-end multimodal PNG verification on both `U300` (`'Red'` in `0.226` s, `202`
+  prompt tokens) and `mix-v1` (`'Red'` in `0.232` s). Use vLLM M3 for `1214` vision and `tool_result` image testing.
+
+### 3. vLLM M3 `U300` vs `mix-v1` same-day A/B on `1214`
+
+Using `stage0/rowmap-s0-u300.json` (`300` hot / `84` cold on layers `0–20`; `285` hot / `99` cold on layers `21–39`)
+with a heterogeneous-layer `peer_server2_u300.py` sidecar (`94` s boot, `560` graphs, `68.4` GiB RTX VRAM) against
+`rowmap-mix-v1.json` (`285` hot / `99` cold all 40 layers, `73.4` GiB RTX VRAM):
+
+<!-- results -->
+| vLLM M3 (`1` GB300 + `1` RTX PRO 6000) | `mix-v1` (`12.44` GiB KV / `2.67M` tok) | `U300` (`6.03` GiB KV / `1.29M` tok) | Delta | Receipt |
+|---|---|---|---|---|
+| `22K` cold prefill (`max_tokens=1`, med of 3) | 0.4147 s (`53,967` tok/s) | 0.4134 s (`53,580` tok/s) | flat | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+| `88.6K` cold prefill (`max_tokens=1`, med of 3) | 1.7292 s (`51,804` tok/s) | **1.6389 s (`54,089` tok/s)** | **+4.4%** | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+| C1 Code / Chat / Math, tok/s | 296.95 / 257.90 / 363.10 | **343.98 / 297.84 / 365.79** | +0.7–15.8%* | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+| Batch C16 aggregate (med), tok/s | **1,884.76** (122.76) | 900.48 (58.38) | -52.2% (regression) | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+| Batch C32 aggregate (med), tok/s | 2,725.54 (89.74) | **2,833.69** (93.38) | **+4.0%** | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+| Vision PNG (`64×64` red) | `'Red'` in `0.232` s | `'Red'` in `0.226` s | both pass | [log](../../logs/dsv41-flash-1214-one-station/one-station-speedups-2026-12-14.log) |
+<!-- /results -->
+
+*\*vLLM M3 remains non-deterministic at `T=0` (distinct hashes across arms). Because `U300` halves the KV pool and regressed C16, keep `rowmap-mix-v1.json` as the default M3 map unless pure 64K+ prefill or C32 dominates.*
+
 ## What this does not show
 
-- **No scored quality benchmark yet.** This day-zero evaluation checked functional tool calling, multi-turn synthesis,
-  math (`7^100 mod 13 = 9` with thinking off and on), and `D1` vs `D0` greedy hash parity. It did not run GSM8K,
-  MMLU-Pro, or a long-context needle sweep on `1214`.
-- **Short completions and single-shot C1.** Every run here used `256` output tokens and a `1.7K`-token prefill prompt
-  (not the `8,192`-in / `1,024`-out random-id shape used in [`recipes/dsv41-flash-sidecar/`](../dsv41-flash-sidecar/)).
-  DSpark acceptance varies run-to-run on single-shot C1, so treat single-stream gaps under `5%` as within noise.
-- **Vision / CUA untested.** TensorFold ran with `TF_DS_VISION=0` (text-only), and none of the runs exercised `1214`'s
-  updated multimodal `tool_result` template path.
-- **No C32 on TensorFold.** TensorFold was configured with `--parallel 16`, so its batch curve stops at C16.
+- **No scored quality benchmark yet.** This evaluation checked functional tool calling, multi-turn synthesis,
+  end-to-end multimodal PNG classification on vLLM M3, math (`7^100 mod 13 = 9` with thinking off and on), and `D1`
+  vs `D0` greedy hash parity. It did not run GSM8K, MMLU-Pro, or a long-context needle sweep on `1214`.
+- **Two-Station runs (`TP=2` and `DP2`) pending.** `station-right` GB300 was occupied during this window.
 
 ## Hardware and launch
 
