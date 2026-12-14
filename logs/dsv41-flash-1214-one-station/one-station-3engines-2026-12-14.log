@@ -1,0 +1,156 @@
+# DeepSeek-V4.1-Flash-1214 on one DGX Station GB300 — Three-engine comparison receipt
+# Date: 2026-12-14 PT (06:32-07:17 AM PT / 14:32-15:17 UTC)
+# Hardware: 1x NVIDIA DGX Station GB300 (256,703 MiB HBM3e, power.limit 1,300 W; 72-core Grace, 494 GiB LPDDR5X)
+#           + optional 1x RTX PRO 6000 Blackwell Max-Q (97,887 MiB, power.limit 300 W) in the same Station
+# Host software: driver 595.99.02, CUDA 13.2, kernel 7.0.0-1019-nvidia-64k, Ubuntu 24.04.4 LTS
+# Checkpoint: deepseek-ai/DeepSeek-V4.1-Flash-1214 (MIT, 48 safetensors shards, 476 GiB / 510.31 GB)
+#   config.json sha256:    8be45ce0476004a3f529fd896115a4a2e800a129ad2d3ec05b16050f52e21879 (identical to 1017)
+#   tokenizer.json sha256: c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b (identical to 1017)
+#   tensor keys diff vs 1017: 0 added, 0 removed (256 tensors moved across shard boundaries)
+# Common harness: temperature=0, seed=42, max_tokens=256 (batches C2..C32), context=65536, DSpark speculative decoding enabled (plus D0 parity check on TensorFold).
+
+## ENGINE 1: TensorFold Fleet v3.6.1 (1x GB300, Grace C2C Auto-HotSwap, TF_DS_VISION=0)
+[TF_D1] binary_sha256=be5aac46e26f5cb1393dd8188e48988a007c96b61064213ab06098bfb75f2a9f git_head=ccb62ef3a46329030de89fbce13db4e191bad5f7
+[TF_D1] triton_sm103_cubins=361/361 exl3_sm103_cubins=4/4 rank_cache_gib=286 rank_cache_entries=96374 dspark=true
+[TF_D1] boot_s=61 rank_cache_read_s=12.9 gb300_vram_gib=247.4 rtx6000_vram_gib=0.0
+[TF_D1] label=dsv41-1214-tf-d1-hot timestamp_utc=2026-12-14T14:32:04Z
+[TF_D1] C1 code: tok_s=304.91 elapsed_s=0.8396 prompt_tokens=87 completion_tokens=256 finish_reason=length sha256_16=fd2af98a8aa8a665
+[TF_D1] C1 chat: tok_s=240.87 elapsed_s=1.0628 prompt_tokens=65 completion_tokens=256 finish_reason=length sha256_16=db3019e99b26213d
+[TF_D1] C1 chat_repeat: tok_s=240.90 elapsed_s=1.0627 prompt_tokens=65 completion_tokens=256 finish_reason=length sha256_16=db3019e99b26213d
+[TF_D1] C1 math: tok_s=323.17 elapsed_s=0.7922 prompt_tokens=57 completion_tokens=256 finish_reason=length sha256_16=7e0678d5b1869920
+[TF_D1] C1 deterministic_chat=True
+[TF_D1] Prefill_1.7k: elapsed_s=0.3895 prompt_tokens=1664 completion_tokens=32 tok_s=82.15 sha256_16=698d412a5d0f4937
+[TF_D1] C2: aggregate_tok_s=364.54 per_stream_median_tok_s=184.06 per_stream_min_tok_s=182.50 per_stream_max_tok_s=185.62 wall_s=1.4045 total_completion_tokens=512
+[TF_D1] C4: aggregate_tok_s=438.46 per_stream_median_tok_s=110.06 per_stream_min_tok_s=109.63 per_stream_max_tok_s=120.53 wall_s=2.3354 total_completion_tokens=1024
+[TF_D1] C8: aggregate_tok_s=669.36 per_stream_median_tok_s=85.25 per_stream_min_tok_s=83.73 per_stream_max_tok_s=88.05 wall_s=3.0597 total_completion_tokens=2048
+[TF_D1] C16: aggregate_tok_s=1057.97 per_stream_median_tok_s=66.19 per_stream_min_tok_s=66.15 per_stream_max_tok_s=66.20 wall_s=3.8716 total_completion_tokens=4096
+
+[TF_D1_TOOLS]
+Model: deepseek-ai__DeepSeek-V4.1-Flash-1214
+
+[Test 1: Parallel Tool Calls] finish_reason=tool_calls n_calls=3 elapsed=2.50s usage={'prompt_tokens': 390, 'completion_tokens': 177, 'total_tokens': 567, 'prompt_tokens_details': {'cached_tokens': 0}, 'completion_tokens_details': {'reasoning_tokens': 71}}
+  call: call_63d515d881a7299709f50c09 read_file {"path":"/etc/os-release"}
+  call: call_f3c94a2c5acc247fe55b24a0 read_file {"path":"/proc/uptime"}
+  call: call_612543cd96787a47d31b7a02 run_command {"cmd":"nvidia-smi -L"}
+
+[Test 2: Multi-turn Synthesis] finish_reason=stop elapsed=1.47s usage={'prompt_tokens': 634, 'completion_tokens': 270, 'total_tokens': 904, 'prompt_tokens_details': {'cached_tokens': 0}, 'completion_tokens_details': {'reasoning_tokens': 190}}
+  answer: - **OS:** Ubuntu 24.04.2 LTS
+- **Uptime:** 2,714,400.50 seconds (~31 days, 10 hours); idle time: 8,123,456.00 seconds
+- **GPUs:**
+  - GPU 0: NVIDIA RTX PRO 6000
+  - GPU 1: NVIDIA GB300
+
+[Test 3: Math thinking=False] elapsed=0.14s tok=2 tok/s=14.3
+  content: 9
+
+[Test 3: Math thinking=True] elapsed=0.49s tok=126 tok/s=256.5
+  content: 9
+
+## ENGINE 1 (D0 PARITY): TensorFold Fleet v3.6.1 (--no-drafts, 5/5 SHA-256 exact parity with D1)
+[TF_D0] label=dsv41-1214-tf-d0-real timestamp_utc=2026-12-14T14:33:26Z
+[TF_D0] C1 code: tok_s=164.30 elapsed_s=1.5582 prompt_tokens=87 completion_tokens=256 finish_reason=length sha256_16=fd2af98a8aa8a665
+[TF_D0] C1 chat: tok_s=168.22 elapsed_s=1.5218 prompt_tokens=65 completion_tokens=256 finish_reason=length sha256_16=db3019e99b26213d
+[TF_D0] C1 chat_repeat: tok_s=168.48 elapsed_s=1.5195 prompt_tokens=65 completion_tokens=256 finish_reason=length sha256_16=db3019e99b26213d
+[TF_D0] C1 math: tok_s=167.56 elapsed_s=1.5278 prompt_tokens=57 completion_tokens=256 finish_reason=length sha256_16=7e0678d5b1869920
+[TF_D0] C1 deterministic_chat=True
+[TF_D0] Prefill_1.7k: elapsed_s=0.5127 prompt_tokens=1664 completion_tokens=32 tok_s=62.41 sha256_16=698d412a5d0f4937
+[TF_D0] C2: aggregate_tok_s=263.66 per_stream_median_tok_s=131.94 per_stream_min_tok_s=131.93 per_stream_max_tok_s=131.96 wall_s=1.9419 total_completion_tokens=512
+[TF_D0] C4: aggregate_tok_s=442.95 per_stream_median_tok_s=110.77 per_stream_min_tok_s=110.76 per_stream_max_tok_s=110.79 wall_s=2.3118 total_completion_tokens=1024
+[TF_D0] C8: aggregate_tok_s=681.24 per_stream_median_tok_s=85.20 per_stream_min_tok_s=85.18 per_stream_max_tok_s=85.22 wall_s=3.0063 total_completion_tokens=2048
+[TF_D0] C16: aggregate_tok_s=1054.80 per_stream_median_tok_s=65.99 per_stream_min_tok_s=65.96 per_stream_max_tok_s=66.01 wall_s=3.8832 total_completion_tokens=4096
+[TF_PARITY] D1_vs_D0_sha256_match=5/5 (code=fd2af98a8aa8a665 chat=db3019e99b26213d chat_repeat=db3019e99b26213d math=7e0678d5b1869920 prefill_2k=698d412a5d0f4937)
+
+## ENGINE 2: vLLM MegaMoE Grace-only (1x GB300, MEGA_PEER=0, MEGA_COLD_TRT=1, rowmap-mix-v1.json, overlay-58132)
+[VLLM_GRACE] image=vllm/vllm-openai:nightly-af7f9488c2210d67e1033ecdc845b087ee7fe92b digest=vllm/vllm-openai@sha256:3af6a45b060d681aa6254200f87859d1bb3c1f962afb3d15540b4b31d4a41063
+[VLLM_GRACE] boot_s=852 (includes cold FlashInfer autotune of 138 configs) gb300_vram_gib=242.4 rtx6000_vram_gib=0.0
+[VLLM_GRACE] label=dsv41-1214-vllm-mega timestamp_utc=2026-12-14T14:48:25Z
+[VLLM_GRACE] C1 code: tok_s=201.40 elapsed_s=1.2711 prompt_tokens=87 completion_tokens=256 finish_reason=length sha256_16=06834d7201230b65
+[VLLM_GRACE] C1 chat: tok_s=160.07 elapsed_s=1.5993 prompt_tokens=65 completion_tokens=256 finish_reason=length sha256_16=9d00f7e8559154ee
+[VLLM_GRACE] C1 chat_repeat: tok_s=160.06 elapsed_s=1.5994 prompt_tokens=65 completion_tokens=256 finish_reason=length sha256_16=9d00f7e8559154ee
+[VLLM_GRACE] C1 math: tok_s=231.36 elapsed_s=1.1065 prompt_tokens=57 completion_tokens=256 finish_reason=length sha256_16=b077681add1e8270
+[VLLM_GRACE] C1 deterministic_chat=True
+[VLLM_GRACE] Prefill_1.7k: elapsed_s=0.3559 prompt_tokens=1664 completion_tokens=32 tok_s=89.91 sha256_16=698d412a5d0f4937
+[VLLM_GRACE] C2: aggregate_tok_s=229.76 per_stream_median_tok_s=117.75 per_stream_min_tok_s=114.96 per_stream_max_tok_s=120.53 wall_s=2.2285 total_completion_tokens=512
+[VLLM_GRACE] C4: aggregate_tok_s=386.36 per_stream_median_tok_s=100.84 per_stream_min_tok_s=96.62 per_stream_max_tok_s=104.07 wall_s=2.6504 total_completion_tokens=1024
+[VLLM_GRACE] C8: aggregate_tok_s=658.13 per_stream_median_tok_s=84.98 per_stream_min_tok_s=82.30 per_stream_max_tok_s=91.79 wall_s=3.1118 total_completion_tokens=2048
+[VLLM_GRACE] C16: aggregate_tok_s=948.07 per_stream_median_tok_s=64.11 per_stream_min_tok_s=59.27 per_stream_max_tok_s=67.78 wall_s=4.3204 total_completion_tokens=4096
+[VLLM_GRACE] C32: aggregate_tok_s=1433.82 per_stream_median_tok_s=47.57 per_stream_min_tok_s=44.86 per_stream_max_tok_s=54.54 wall_s=5.7134 total_completion_tokens=8192
+
+[VLLM_GRACE_TOOLS]
+Model: deepseek-v4.1-flash-1214
+
+[Test 1: Parallel Tool Calls] finish_reason=tool_calls n_calls=3 elapsed=0.57s usage={'prompt_tokens': 390, 'total_tokens': 519, 'completion_tokens': 129, 'prompt_tokens_details': None, 'completion_tokens_details': {'reasoning_tokens': 22}}
+  call: chatcmpl-tool-8618e0b90932fc07 read_file {"path": "/etc/os-release"}
+  call: chatcmpl-tool-9cd8ab4f0e49b5f8 read_file {"path": "/proc/uptime"}
+  call: chatcmpl-tool-993d913b8099c174 run_command {"cmd": "nvidia-smi -L"}
+
+[Test 2: Multi-turn Synthesis] finish_reason=stop elapsed=0.54s usage={'prompt_tokens': 586, 'total_tokens': 700, 'completion_tokens': 114, 'prompt_tokens_details': None, 'completion_tokens_details': {'reasoning_tokens': 0}}
+  answer: All three checks are done:
+
+1. **`/etc/os-release`** → Ubuntu 24.04.2 LTS
+2. **`/proc/uptime`** → `2714400.50 8123456.00` (≈31.4 days of uptime; second value is total idle time across all cores)
+3. **`nvidia-smi -L`** → two GPUs:
+   - GPU 0: NVIDIA RTX PRO 6000
+   - GPU 1: NVIDIA GB300
+
+[Test 3: Math thinking=False] elapsed=0.08s tok=2 tok/s=26.3
+  content: 9
+
+[Test 3: Math thinking=True] elapsed=0.53s tok=141 tok/s=264.0
+  content: 9
+
+## ENGINE 2B (ABANDONED): vLLM Stock UVA (1x GB300, --offload-backend uva --cpu-offload-gb 64)
+[VLLM_UVA] status=ABANDONED reason='384-expert trtllm_fp4_block_scale_moe FlashInfer autotuner stalled >18 min over UVA; image nightly-af7f9488 has no --no-enable-flashinfer-autotune flag'
+
+## ENGINE 3: vLLM MegaMoE + M3 RTX PRO 6000 Sidecar (1x GB300 + 1x RTX PRO 6000, MEGA_PEER=2, MEGA_COLD_TRT=0, b12x 2cc7f66a, rowmap-mix-v1.json, overlay-58132)
+[VLLM_M3] image=vllm/vllm-openai:nightly-af7f9488c2210d67e1033ecdc845b087ee7fe92b digest=vllm/vllm-openai@sha256:3af6a45b060d681aa6254200f87859d1bb3c1f962afb3d15540b4b31d4a41063
+[VLLM_M3] sidecar_boot_s=58 (40 layers in 43s, 560 CUDA graphs, 75.9 GB) server_boot_s=409 gb300_vram_gib=242.2 rtx6000_vram_gib=73.4
+[VLLM_M3] label=dsv41-1214-vllm-m3 timestamp_utc=2026-12-14T15:17:18Z
+[VLLM_M3] C1 code: tok_s=313.00 elapsed_s=0.8179 prompt_tokens=87 completion_tokens=256 finish_reason=length sha256_16=0a0ddff021fcd070
+[VLLM_M3] C1 chat: tok_s=232.53 elapsed_s=1.1009 prompt_tokens=65 completion_tokens=256 finish_reason=length sha256_16=da4400e4dedbe184
+[VLLM_M3] C1 chat_repeat: tok_s=244.65 elapsed_s=1.0464 prompt_tokens=65 completion_tokens=256 finish_reason=length sha256_16=59348cbf350f88b8
+[VLLM_M3] C1 math: tok_s=342.74 elapsed_s=0.7469 prompt_tokens=57 completion_tokens=256 finish_reason=length sha256_16=5f91c0c7b8438e7a
+[VLLM_M3] C1 deterministic_chat=False
+[VLLM_M3] Prefill_1.7k: elapsed_s=0.2538 prompt_tokens=1664 completion_tokens=32 tok_s=126.08 sha256_16=698d412a5d0f4937
+[VLLM_M3] C2: aggregate_tok_s=396.69 per_stream_median_tok_s=203.96 per_stream_min_tok_s=198.61 per_stream_max_tok_s=209.31 wall_s=1.2907 total_completion_tokens=512
+[VLLM_M3] C4: aggregate_tok_s=647.29 per_stream_median_tok_s=168.16 per_stream_min_tok_s=161.94 per_stream_max_tok_s=176.50 wall_s=1.5820 total_completion_tokens=1024
+[VLLM_M3] C8: aggregate_tok_s=1119.00 per_stream_median_tok_s=146.95 per_stream_min_tok_s=139.94 per_stream_max_tok_s=156.67 wall_s=1.8302 total_completion_tokens=2048
+[VLLM_M3] C16: aggregate_tok_s=1930.88 per_stream_median_tok_s=126.69 per_stream_min_tok_s=120.87 per_stream_max_tok_s=133.11 wall_s=2.1213 total_completion_tokens=4096
+[VLLM_M3] C32: aggregate_tok_s=2927.40 per_stream_median_tok_s=96.40 per_stream_min_tok_s=91.63 per_stream_max_tok_s=105.02 wall_s=2.7984 total_completion_tokens=8192
+
+[VLLM_M3_TOOLS]
+Model: deepseek-v4.1-flash-1214
+
+[Test 1: Parallel Tool Calls] finish_reason=tool_calls n_calls=3 elapsed=0.40s usage={'prompt_tokens': 390, 'total_tokens': 519, 'completion_tokens': 129, 'prompt_tokens_details': None, 'completion_tokens_details': {'reasoning_tokens': 22}}
+  call: chatcmpl-tool-8979a051468a0972 read_file {"path": "/etc/os-release"}
+  call: chatcmpl-tool-8d9d2cd8065b7b95 read_file {"path": "/proc/uptime"}
+  call: chatcmpl-tool-8efe762669dcf8dc run_command {"cmd": "nvidia-smi -L"}
+
+[Test 2: Multi-turn Synthesis] finish_reason=stop elapsed=0.79s usage={'prompt_tokens': 586, 'total_tokens': 809, 'completion_tokens': 223, 'prompt_tokens_details': None, 'completion_tokens_details': {'reasoning_tokens': 0}}
+  answer: All three checks are done:
+
+**1. `/etc/os-release`**
+```
+Ubuntu 24.04.2 LTS
+```
+
+**2. `/proc/uptime`**
+```
+2714400.50 8123456.00
+```
+That's ~2,714,400 seconds of uptime ≈ 31.4 days (the second value is the cumulative idle time across all cores).
+
+**3. `nvidia-smi -L`**
+```
+GPU 0: NVIDIA RTX PRO 6000
+GPU 1: NVIDIA GB300
+```
+Two GPUs are visible: an RTX PRO 6000 and a GB300.
+
+One note worth flagging
+
+[Test 3: Math thinking=False] elapsed=0.05s tok=2 tok/s=41.4
+  content: 9
+
+[Test 3: Math thinking=True] elapsed=0.39s tok=121 tok/s=311.2
+  content: 9

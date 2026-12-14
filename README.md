@@ -9,6 +9,7 @@ Six recipes and a microbenchmark atlas (the Nemotron and Kimi K3 recipes were ad
 
 | Folder | What it is |
 |---|---|
+| [`recipes/dsv41-flash-1214-one-station/`](recipes/dsv41-flash-1214-one-station/) | DeepSeek-V4.1-Flash-1214 day-zero evaluation on one Station: three engines side by side (TensorFold Fleet v3.6.1 on `1` GB300, vLLM MegaMoE Grace-only on `1` GB300, and vLLM M3 + RTX PRO 6000 sidecar), plus `D1`/`D0` parity and parallel tool calling |
 | [`recipes/dsv41-flash-sidecar/`](recipes/dsv41-flash-sidecar/) | DeepSeek-V4.1-Flash on one Station, with the RTX PRO 6000 serving the cold experts (original-el8's sidecar design on public b12x). Also run as two independent copies, one per Station (DP2). Plus prefill-biased expert slots (pre-registered): +7% `16K` prefill against our own same-session recipe, decode unchanged, long-context accuracy non-inferior |
 | [`recipes/dsv4-pro-two-stations/`](recipes/dsv4-pro-two-stations/) | DeepSeek-V4-Pro-0813 (1.6T parameters) across both Stations: E1 stock, E2 hot/cold expert split, E3 with an RTX PRO 6000 warm-expert tier on each Station. Plus the bundled DSpark drafter: hung unfixed, then made servable by a rank-symmetric guard and skip-draft (20-min streaming soak passed) |
 | [`recipes/glm53-one-station-fitdown/`](recipes/glm53-one-station-fitdown/) | Full GLM-5.3 NVFP4 on one Station (pre-registered): routed experts in Grace with an HBM slot cache, plus the RTX PRO 6000 as a warm-expert tier. Quality non-inferior to the same checkpoint on two Stations; the warm tier is faster for one user |
