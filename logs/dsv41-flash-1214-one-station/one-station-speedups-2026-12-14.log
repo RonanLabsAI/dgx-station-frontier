@@ -1,0 +1,56 @@
+# DeepSeek-V4.1-Flash-1214 Single-Station Speedup Receipts (2026-12-14)
+# Host: station-left (1x NVIDIA GB300 256,703 MiB HBM3e + 72-core Grace 494 GiB LPDDR5X + 1x RTX PRO 6000 Blackwell Max-Q 97,887 MiB)
+# Model: /models/hf/deepseek-ai__DeepSeek-V4.1-Flash-1214 (476 GiB, MIT)
+
+## 1. TensorFold Fleet v3.6.1 Clean Warm Baseline (1x GB300, RTX 6000 idle, TF_DS_VISION=0)
+C1 code=347.73 tok/s (sha=f4d78370c680e65a) | chat=239.55 / 239.64 tok/s (sha=db3019e99b26213d, det=True) | math=361.36 tok/s (sha=d46e7d9dbdb22912)
+Prefill 2k (2141+32 tok): 0.4808s (sha=0ea5c4a2dac9cfc1)
+Batches: C2=330.51 tok/s (med=189.72) | C4=377.84 tok/s (med=96.84) | C8=643.47 tok/s (med=81.45) | C16=1040.69 tok/s (med=65.1)
+
+## 2. TensorFold Fleet v3.6.1 Zero-Code Tuned D1 (TF_DS_HOST_DRAFT_EXPERTS=0 TF_DS_PLAIN_STREAMS=4 TF_DS_DRAFT_MS=0.35 TF_DS_NATIVE_HC=1 V17_RMS, host_e=70)
+C1 code=365.52 tok/s (sha=f4d78370c680e65a) | chat=255.76 / 256.42 tok/s (sha=db3019e99b26213d, det=True) | math=384.52 tok/s (sha=d46e7d9dbdb22912)
+Prefill 2k (2141+32 tok): 0.4884s (sha=0ea5c4a2dac9cfc1)
+Batches: C2=384.14 tok/s (med=201.87) | C4=450.67 tok/s (med=112.72) | C8=716.35 tok/s (med=90.29) | C16=1039.25 tok/s (med=65.01)
+
+## 3. TensorFold Zero-Code Tuned D0 (--no-drafts parity check, host_e=60)
+C1 code=166.52 tok/s (sha=f4d78370c680e65a) | chat=168.44 / 168.57 tok/s (sha=db3019e99b26213d, det=True) | math=168.02 tok/s (sha=d46e7d9dbdb22912)
+Prefill 2k (2141+32 tok): 0.6082s (sha=0ea5c4a2dac9cfc1)
+Batches: C16=1041.55 tok/s (med=65.18)
+
+## 4. Sidecar Ceiling Slope Gate (TensorFold C16 across TF_DS_HOST_EXPERTS_PER_LAYER)
+host_e=60 (D0): C16=1041.55 tok/s (med=65.18)
+host_e=70 (D1 tuned): C16=1039.25 tok/s (med=65.01)
+host_e=90: C16=986.57 tok/s (med=61.73)
+host_e=110: C16=790.73 tok/s (med=49.47)
+Hot-swap Grace fetch share (TF_DS_HOT_SWAP_STATS, host_e=70): ~0.8-1.5% (layer 39: 186 / 23,937 = 0.78%)
+
+## 5. Avenue A + B: Split-Memory Prefill (V16 sm_103a scaled cvt + V15 Grace/HBM interleave + RT=4) + C32 Window + EVICT C4 K=2 Cap
+Baseline prefill (sha=e300eb9edee3df79): 2,557 tok=0.4570s (5,595 tok/s) | 11,427 tok=1.8759s (6,092 tok/s) | 22,987 tok=3.7689s (6,099 tok/s)
+Fast A+B prefill (sha=e300eb9edee3df79): 2,557 tok=0.4733s (5,402.5 tok/s, -3.4%) | 11,427 tok=1.8344s (6,229.3 tok/s, +2.3%) | 22,987 tok=3.5575s (6,461.6 tok/s, +5.9%)
+EVICT C4 K=2 cap (TF_DS_FIX_K=2, 1x GB300): C4=516.06 tok/s (med=133.05 tok/s, +36.6% vs 377.84 baseline)
+Fast A+B hot C8: 766.51 tok/s (med=95.88 tok/s, +19.1% vs 643.47 baseline)
+Fast A+B C32 unlocked (TF_DS_STREAMS=32 TF_DS_WINDOW=131072 host_e=76, 57s boot, 243,950 MiB VRAM): pass1=1,031.08 / 1,202.28 tok/s | hot=1,347.81 tok/s (med=42.19) / 1,344.01 tok/s (med=42.05)
+Warm 3-tool parallel turn on TensorFold: 0.51-0.54s warm (initial 2.50s cold = 1.975s cold TTFT + 0.524s decode @ 336 tok/s)
+
+## 6. Avenue C: TensorFold TF_DS_VISION=1 (sm_103 vision kit: gate_bias_vl.safetensors + torch_fmha_sm120.cubin, host_e=74, 60s boot, 246,624 MiB VRAM)
+C1 code=363.49 tok/s (sha=f4d78370c680e65a) | chat=256.12 / 256.36 tok/s (sha=db3019e99b26213d, det=True) | math=382.3 tok/s (sha=d46e7d9dbdb22912)
+Prefill 2k (2141+32 tok): 0.4832s (sha=0ea5c4a2dac9cfc1)
+Batches: C4=494.75 tok/s (med=123.81) | C8=738.78 tok/s (med=92.72) | C16=1033.4 tok/s (med=64.65)
+
+Vision HTTP test on TensorFold: HTTP 400 (dsv41/lanes.zig:780 hardcodes `if (s.images.len > 0) return error.NoVision;`; native.zig Loaded does not expose .vision to cuda.zig:494)
+
+## 7. Avenue D: vLLM M3 (GB300 + RTX PRO 6000 Sidecar) -- U300 vs mix-v1 Same-Day A/B on 1214
+### U300 (300 hot L0-20 / 285 hot L21-39; 68,425 MiB RTX; 94s sidecar + 418s server) | KV=6.03 GiB (1,294,828 tok)
+  22K cold prefill (max_tokens=1, 3 reps): median=0.4134s (53580.4 tok/s)
+  88K cold prefill (max_tokens=1, 3 reps): median=1.6389s (54088.7 tok/s)
+  C1: code=343.98 (sha=949ebd8bbcbaad6b) | chat=297.84 (sha=ed5a1d9050afa209) | math=365.79 (sha=eb0ab1ca3615dd01)
+  C16: agg=900.48 tok/s (med=58.38, wall=4.549s)
+  C32: agg=2833.69 tok/s (med=93.38, wall=2.891s)
+  Vision PNG (64x64 red): ok=True answer='Red' elapsed=0.226s ptok=202
+### mix-v1 (285 hot all 40L; 73,361 MiB RTX; 57s sidecar + 415s server) | KV=12.44 GiB (2,670,851 tok)
+  22K cold prefill (max_tokens=1, 3 reps): median=0.4147s (53967.2 tok/s)
+  88K cold prefill (max_tokens=1, 3 reps): median=1.7292s (51804.3 tok/s)
+  C1: code=296.95 (sha=31d264e1f94ad0c6) | chat=257.9 (sha=b01e16ba4b204757) | math=363.1 (sha=b9b735726ffceae0)
+  C16: agg=1884.76 tok/s (med=122.76, wall=2.173s)
+  C32: agg=2725.54 tok/s (med=89.74, wall=3.006s)
+  Vision PNG (64x64 red): ok=True answer='Red' elapsed=0.232s ptok=202
