@@ -1,4 +1,4 @@
-"""Adapted synthetic regressions and repaired controls. Each request sees only one version."""
+"""Past regressions adapted as review tasks, each paired with a repaired control."""
 
 from pilot import REVIEW
 
