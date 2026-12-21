@@ -1,0 +1,646 @@
+diff --git a/zig/kernels/cuda/muse_glimmer/attn_mma.cuh b/zig/kernels/cuda/muse_glimmer/attn_mma.cuh
+index d8c8a7e..76a3b32 100644
+--- a/zig/kernels/cuda/muse_glimmer/attn_mma.cuh
++++ b/zig/kernels/cuda/muse_glimmer/attn_mma.cuh
+@@ -41,10 +41,11 @@ tf_mg_gqa_flash_mma(const uint16_t* __restrict__ q, const uint16_t* __restrict__
+                     const int64_t* __restrict__ tree_base_dev, int rows, int q_heads, int kv_heads,
+                     int64_t kv_slots, int ring_window, int splits, float sm_scale) {
+     __shared__ uint16_t s_q[4][16][mg_attn::kMmaDimPad];
+-    __shared__ uint16_t s_kv[32][mg_attn::kMmaDimPad];
++    __shared__ uint16_t s_v[48][mg_attn::kMmaDimPad];
++    __shared__ uint16_t s_kv[48][mg_attn::kMmaDimPad];
+     __shared__ int64_t s_pos[16];
+     __shared__ uint16_t s_mask[16];
+-    __shared__ uint8_t s_anc[16];
++    __shared__ uint8_t s_row[32];
+
+     const int group = q_heads / kv_heads;
+     const int sub_groups = (group + 3) >> 2;
+@@ -104,7 +105,6 @@ tf_mg_gqa_flash_mma(const uint16_t* __restrict__ q, const uint16_t* __restrict__
+     const int64_t lo0 = (ring_window > 0 && pos0 + 1 > ring_window) ? (pos0 + 1 - ring_window) : 0;
+     const int64_t lo1 = (ring_window > 0 && pos1 + 1 > ring_window) ? (pos1 + 1 - ring_window) : 0;
+
+-
+     float O[16][4];
+ #pragma unroll
+     for (int di = 0; di < 16; ++di) {
+@@ -130,8 +130,10 @@ tf_mg_gqa_flash_mma(const uint16_t* __restrict__ q, const uint16_t* __restrict__
+                 const int64_t slot = (ring_window > 0) ? (kv_pos % kv_slots) : kv_pos;
+                 const int64_t off = (slot * kv_heads + kvh) * mg_attn::kHeadDim + c8 * 8;
+                 *dst = __ldg(reinterpret_cast<const uint4*>(k_cache + off));
++                *reinterpret_cast<uint4*>(&s_v[kr][c8 * 8]) = __ldg(reinterpret_cast<const uint4*>(v_cache + off));
+             } else {
+                 *dst = make_uint4(0u, 0u, 0u, 0u);
++                *reinterpret_cast<uint4*>(&s_v[kr][c8 * 8]) = make_uint4(0u, 0u, 0u, 0u);
+             }
+         }
+         __syncthreads();
+@@ -225,35 +227,17 @@ tf_mg_gqa_flash_mma(const uint16_t* __restrict__ q, const uint16_t* __restrict__
+             m0_row = m_new0;
+             m1_row = m_new1;
+         }
+-        __syncthreads();
+-
+-#pragma unroll
+-        for (int i = 0; i < 4; ++i) {
+-            const int idx = i * 128 + tid;
+-            const int kr = idx >> 4;
+-            const int c8 = idx & 15;
+-            const int64_t kv_pos = kv_base + kr;
+-            uint4* dst = reinterpret_cast<uint4*>(&s_kv[kr][c8 * 8]);
+-            if (kv_pos >= lo_min && kv_pos < hi_max) {
+-                const int64_t slot = (ring_window > 0) ? (kv_pos % kv_slots) : kv_pos;
+-                const int64_t off = (slot * kv_heads + kvh) * mg_attn::kHeadDim + c8 * 8;
+-                *dst = __ldg(reinterpret_cast<const uint4*>(v_cache + off));
+-            } else {
+-                *dst = make_uint4(0u, 0u, 0u, 0u);
+-            }
+-        }
+-        __syncthreads();
+
+         if (valid_head) {
+ #pragma unroll
+             for (int ks = 0; ks < 2; ++ks) {
+-                const int k0 = ks * 16 + t * 2;
+-                const int k8 = k0 + 8;
+ #pragma unroll
+                 for (int di = 0; di < 16; ++di) {
+-                    const int col = di * 8 + g;
+-                    const uint32_t b0 = static_cast<uint32_t>(s_kv[k0][col]) | (static_cast<uint32_t>(s_kv[k0 + 1][col]) << 16);
+-                    const uint32_t b1 = static_cast<uint32_t>(s_kv[k8][col]) | (static_cast<uint32_t>(s_kv[k8 + 1][col]) << 16);
++                    // Two transposed 8x8 tiles give each lane the same four V elements.
++                    const auto addr = __cvta_generic_to_shared(&s_v[ks * 16 + (lane & 15)][di * 8]);
++                    uint32_t b0, b1;
++                    asm volatile("ldmatrix.sync.aligned.m8n8.x2.trans.shared.b16 {%0, %1}, [%2];"
++                                 : "=r"(b0), "=r"(b1) : "r"(static_cast<uint32_t>(addr)) : "memory");
+                     mg_attn::mma_m16n8k16_bf16(O[di][0], O[di][1], O[di][2], O[di][3],
+                                                pa[ks][0], pa[ks][1], pa[ks][2], pa[ks][3], b0, b1);
+                 }
+@@ -268,6 +252,26 @@ tf_mg_gqa_flash_mma(const uint16_t* __restrict__ q, const uint16_t* __restrict__
+         for (int64_t t_tail = t_tail_start; t_tail < t_serial_last; ++t_tail) {
+             if ((t_tail % splits) != sp) continue;
+             const int64_t kv_base = t_tail << 5;
++            // At most 31 prefix rows followed by up to 16 physical tree rows.
++            // Reserve row 47 as zero padding for masked columns.
++            const int64_t first = min(kv_base, t_base);
++#pragma unroll
++            for (int i = 0; i < 6; ++i) {
++                const int idx = i * 128 + tid;
++                const int kr = idx >> 4;
++                const int c = (idx & 15) * 8;
++                const int64_t phys = first + kr;
++                uint4 key = {}, value = {};
++                if (phys >= lo_min && phys < t_base + rows) {
++                    const int64_t slot = (ring_window > 0) ? (phys % kv_slots) : phys;
++                    const int64_t off = (slot * kv_heads + kvh) * mg_attn::kHeadDim + c;
++                    key = __ldg(reinterpret_cast<const uint4*>(k_cache + off));
++                    value = __ldg(reinterpret_cast<const uint4*>(v_cache + off));
++                }
++                *reinterpret_cast<uint4*>(&s_kv[kr][c]) = key;
++                *reinterpret_cast<uint4*>(&s_v[kr][c]) = value;
++            }
++            __syncthreads();
+             uint16_t done_rows = 0u;
+             for (int leaf = rows - 1; leaf >= 0; --leaf) {
+                 if ((done_rows >> leaf) & 1u) continue;
+@@ -276,32 +280,21 @@ tf_mg_gqa_flash_mma(const uint16_t* __restrict__ q, const uint16_t* __restrict__
+                 done_rows |= cover;
+                 const int64_t leaf_pos = s_pos[leaf];
+                 if (leaf_pos < kv_base) continue;
+-                if (tid == 0) {
+-                    int na = 0;
+-                    for (int j = 0; j < rows; ++j) {
+-                        if ((lm >> j) & 1u) s_anc[na++] = static_cast<uint8_t>(j);
+-                    }
++                // Map each logical column to its physical row without reloading KV.
++                if (tid < 32) {
++                    const int64_t p = kv_base + tid;
++                    if (p < t_base || p > leaf_pos)
++                        s_row[tid] = p < t_base ? static_cast<uint8_t>(p - first) : 47;
++                }
++                if (tid < rows && ((lm >> tid) & 1u)) {
++                    const int rank = __popc(lm & ((1u << tid) - 1u));
++                    const int64_t col = t_base + rank - kv_base;
++                    if (col >= 0 && col < 32)
++                        s_row[col] = static_cast<uint8_t>(t_base + tid - first);
+                 }
+                 __syncthreads();
+                 const bool act0 = (r0 < rows) && (((cover >> r0) & 1u) != 0u);
+                 const bool act1 = (r1 < rows) && (((cover >> r1) & 1u) != 0u);
+-#pragma unroll
+-                for (int i = 0; i < 4; ++i) {
+-                    const int idx = i * 128 + tid;
+-                    const int kr = idx >> 4;
+-                    const int c8 = idx & 15;
+-                    const int64_t spos = kv_base + kr;
+-                    uint4* dst = reinterpret_cast<uint4*>(&s_kv[kr][c8 * 8]);
+-                    if (spos >= lo_min && spos <= leaf_pos) {
+-                        const int64_t phys = (spos < t_base) ? spos : (t_base + s_anc[spos - t_base]);
+-                        const int64_t slot = (ring_window > 0) ? (phys % kv_slots) : phys;
+-                        const int64_t off = (slot * kv_heads + kvh) * mg_attn::kHeadDim + c8 * 8;
+-                        *dst = __ldg(reinterpret_cast<const uint4*>(k_cache + off));
+-                    } else {
+-                        *dst = make_uint4(0u, 0u, 0u, 0u);
+-                    }
+-                }
+-                __syncthreads();
+
+                 float S[4][4] = {{0.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f},
+                                  {0.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}};
+@@ -314,7 +307,7 @@ tf_mg_gqa_flash_mma(const uint16_t* __restrict__ q, const uint16_t* __restrict__
+                         const uint32_t a0 = qr0[t], a1 = qr8[t], a2 = qr0[t + 4], a3 = qr8[t + 4];
+ #pragma unroll
+                         for (int ni = 0; ni < 4; ++ni) {
+-                            const uint32_t* kr = reinterpret_cast<const uint32_t*>(&s_kv[ni * 8 + g][k_off]);
++                            const uint32_t* kr = reinterpret_cast<const uint32_t*>(&s_kv[s_row[ni * 8 + g]][k_off]);
+                             mg_attn::mma_m16n8k16_bf16(S[ni][0], S[ni][1], S[ni][2], S[ni][3], a0, a1, a2, a3, kr[t], kr[t + 4]);
+                         }
+                     }
+@@ -371,36 +364,17 @@ tf_mg_gqa_flash_mma(const uint16_t* __restrict__ q, const uint16_t* __restrict__
+                     if (act0) { l0_row = __fadd_rn(__fmul_rn(l0_row, rs0), l_add0); m0_row = m_new0; }
+                     if (act1) { l1_row = __fadd_rn(__fmul_rn(l1_row, rs1), l_add1); m1_row = m_new1; }
+                 }
+-                __syncthreads();
+-
+-#pragma unroll
+-                for (int i = 0; i < 4; ++i) {
+-                    const int idx = i * 128 + tid;
+-                    const int kr = idx >> 4;
+-                    const int c8 = idx & 15;
+-                    const int64_t spos = kv_base + kr;
+-                    uint4* dst = reinterpret_cast<uint4*>(&s_kv[kr][c8 * 8]);
+-                    if (spos >= lo_min && spos <= leaf_pos) {
+-                        const int64_t phys = (spos < t_base) ? spos : (t_base + s_anc[spos - t_base]);
+-                        const int64_t slot = (ring_window > 0) ? (phys % kv_slots) : phys;
+-                        const int64_t off = (slot * kv_heads + kvh) * mg_attn::kHeadDim + c8 * 8;
+-                        *dst = __ldg(reinterpret_cast<const uint4*>(v_cache + off));
+-                    } else {
+-                        *dst = make_uint4(0u, 0u, 0u, 0u);
+-                    }
+-                }
+-                __syncthreads();
+
+                 if (valid_head) {
+ #pragma unroll
+                     for (int ks = 0; ks < 2; ++ks) {
+-                        const int k0 = ks * 16 + t * 2;
+-                        const int k8 = k0 + 8;
+ #pragma unroll
+                         for (int di = 0; di < 16; ++di) {
+-                            const int col = di * 8 + g;
+-                            const uint32_t b0 = static_cast<uint32_t>(s_kv[k0][col]) | (static_cast<uint32_t>(s_kv[k0 + 1][col]) << 16);
+-                            const uint32_t b1 = static_cast<uint32_t>(s_kv[k8][col]) | (static_cast<uint32_t>(s_kv[k8 + 1][col]) << 16);
++                            // Two transposed 8x8 tiles give each lane the same four V elements.
++                            const auto addr = __cvta_generic_to_shared(&s_v[s_row[ks * 16 + (lane & 15)]][di * 8]);
++                            uint32_t b0, b1;
++                            asm volatile("ldmatrix.sync.aligned.m8n8.x2.trans.shared.b16 {%0, %1}, [%2];"
++                                         : "=r"(b0), "=r"(b1) : "r"(static_cast<uint32_t>(addr)) : "memory");
+                             float d0 = act0 ? O[di][0] : 0.0f, d1 = act0 ? O[di][1] : 0.0f;
+                             float d2 = act1 ? O[di][2] : 0.0f, d3 = act1 ? O[di][3] : 0.0f;
+                             mg_attn::mma_m16n8k16_bf16(d0, d1, d2, d3, pa[ks][0], pa[ks][1], pa[ks][2], pa[ks][3], b0, b1);
+diff --git a/zig/kernels/cuda/muse_glimmer/dflash2.cu b/zig/kernels/cuda/muse_glimmer/dflash2.cu
+index f625083..f353882 100644
+--- a/zig/kernels/cuda/muse_glimmer/dflash2.cu
++++ b/zig/kernels/cuda/muse_glimmer/dflash2.cu
+@@ -197,33 +197,46 @@ tf_mg_df_attn(const uint16_t* __restrict__ q, const uint16_t* __restrict__ k_cac
+     const int64_t step_stride = static_cast<int64_t>(n_kv) * mg_df::kHeadDim;
+     const int64_t kvh_off = static_cast<int64_t>(kvh) * mg_df::kHeadDim;
+
+-    for (int64_t i = lo + warp; i < hi; i += 4) {
+-        const int64_t cpos = i & ring_mask;
+-        const int64_t kv_off = slot_base + cpos * step_stride + kvh_off + lane * 4;
+-        const uint2 k4 = __ldg(reinterpret_cast<const uint2*>(k_cache + kv_off));
+-        const uint2 v4 = __ldg(reinterpret_cast<const uint2*>(v_cache + kv_off));
+-        const float k0 = __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(k4.x & 0xFFFFu)));
+-        const float k1 = __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(k4.x >> 16)));
+-        const float k2 = __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(k4.y & 0xFFFFu)));
+-        const float k3 = __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(k4.y >> 16)));
+-        const float dot_local = __fmaf_rn(qv[0], k0, __fmaf_rn(qv[1], k1, __fmaf_rn(qv[2], k2, __fmul_rn(qv[3], k3))));
+-        float vv[4] = {
+-            __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(v4.x & 0xFFFFu))),
+-            __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(v4.x >> 16))),
+-            __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(v4.y & 0xFFFFu))),
+-            __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(v4.y >> 16))),
+-        };
+-        const float dot = dot_local;
+-        const float sc = mg_df::warp_sum(dot);
+-        const float pk = fmaxf(top, sc);
+-        const float rs = (top == -INFINITY) ? 0.0f : mg_df::tf_exp(__fsub_rn(top, pk));
+-        const float w = mg_df::tf_exp(__fsub_rn(sc, pk));
+-        mass = __fmaf_rn(mass, rs, w);
++    // Issue independent K/V loads before the ordered online softmax updates.
++    constexpr int batch = 4;
++    for (int64_t start = lo + warp; start < hi; start += batch * 4) {
++        uint2 keys[batch], vals[batch];
+ #pragma unroll
+-        for (int j = 0; j < 4; ++j) {
+-            acc[j] = __fmaf_rn(acc[j], rs, __fmul_rn(vv[j], w));
++        for (int b = 0; b < batch; ++b) {
++            const int64_t i = start + b * 4;
++            if (i < hi) {
++                const int64_t kv_off = slot_base + (i & ring_mask) * step_stride + kvh_off + lane * 4;
++                keys[b] = __ldg(reinterpret_cast<const uint2*>(k_cache + kv_off));
++                vals[b] = __ldg(reinterpret_cast<const uint2*>(v_cache + kv_off));
++            }
++        }
++#pragma unroll
++        for (int b = 0; b < batch; ++b) {
++            if (start + b * 4 >= hi) break;
++            const uint2 k4 = keys[b], v4 = vals[b];
++            const float k0 = __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(k4.x & 0xFFFFu)));
++            const float k1 = __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(k4.x >> 16)));
++            const float k2 = __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(k4.y & 0xFFFFu)));
++            const float k3 = __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(k4.y >> 16)));
++            const float dot_local = __fmaf_rn(qv[0], k0, __fmaf_rn(qv[1], k1, __fmaf_rn(qv[2], k2, __fmul_rn(qv[3], k3))));
++            float vv[4] = {
++                __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(v4.x & 0xFFFFu))),
++                __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(v4.x >> 16))),
++                __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(v4.y & 0xFFFFu))),
++                __bfloat162float(__ushort_as_bfloat16(static_cast<uint16_t>(v4.y >> 16))),
++            };
++            const float dot = dot_local;
++            const float sc = mg_df::warp_sum(dot);
++            const float pk = fmaxf(top, sc);
++            const float rs = (top == -INFINITY) ? 0.0f : mg_df::tf_exp(__fsub_rn(top, pk));
++            const float w = mg_df::tf_exp(__fsub_rn(sc, pk));
++            mass = __fmaf_rn(mass, rs, w);
++#pragma unroll
++            for (int j = 0; j < 4; ++j) {
++                acc[j] = __fmaf_rn(acc[j], rs, __fmul_rn(vv[j], w));
++            }
++            top = pk;
+         }
+-        top = pk;
+     }
+
+     if (lane == 0) {
+diff --git a/zig/kernels/cuda/muse_glimmer/q4.cu b/zig/kernels/cuda/muse_glimmer/q4.cu
+index cb9eb73..d5f7302 100644
+--- a/zig/kernels/cuda/muse_glimmer/q4.cu
++++ b/zig/kernels/cuda/muse_glimmer/q4.cu
+@@ -113,12 +113,29 @@ tf_mg_q4_block_embed_raw(const uint8_t* __restrict__ w_packed, const uint16_t* _
+     out[dst] = mg_q4::dequant_q4_bf16(q, sc, off);
+ }
+
++// Issue one 16 x 256 activation tile per CTA. Each warp covers 32 vectors per row.
++template<int Warps>
++__device__ __forceinline__ void mg_stage_x(
++    uint16_t (*tile)[mg_q4::kSmemStride], const uint16_t* x,
++    int m0, int M, int K, int group) {
++    const int col = (threadIdx.x & 31) * 8;
++#pragma unroll
++    for (int r = threadIdx.x >> 5; r < 16; r += Warps) {
++        const int row = m0 + r;
++        const bool valid = row < M;
++        const auto* src = valid ? x + static_cast<int64_t>(row) * K + group * 256 + col : x;
++        asm volatile("cp.async.ca.shared.global [%0], [%1], 16, %2;\n"
++                     :: "r"(tf_common::smem(&tile[r][col])), "l"(src), "r"(valid ? 16 : 0));
++    }
++    tf_common::cp_commit();
++}
++
+ // K-major BN=128 (8 warps x 2 n_tiles) MMA GEMM for wide outputs (lm_head: 1520+ GB/s).
+ extern "C" __global__ void __launch_bounds__(256)
+ tf_mg_q4_gemm_mma(const uint16_t* __restrict__ x, const uint32_t* __restrict__ w_mma,
+                   const uint32_t* __restrict__ w_so, void* __restrict__ out,
+                   int M, int N, int K, int out_f32, int splits) {
+-    __shared__ uint16_t s_x[16][mg_q4::kSmemStride];
++    __shared__ uint16_t tile[2][16][mg_q4::kSmemStride];
+     const int warp = threadIdx.x >> 5;
+     const int lane = threadIdx.x & 31;
+     const int g = lane >> 2;
+@@ -140,9 +157,12 @@ tf_mg_q4_gemm_mma(const uint16_t* __restrict__ x, const uint32_t* __restrict__ w
+     float d00 = 0.0f, d01 = 0.0f, d02 = 0.0f, d03 = 0.0f;
+     float d10 = 0.0f, d11 = 0.0f, d12 = 0.0f, d13 = 0.0f;
+
++    mg_stage_x<8>(tile[grp0 & 1], x, m0, M, K, grp0);
+     for (int grp = grp0; grp < grp1; ++grp) {
+-        mg_q4::load_x_group_256(s_x, x, m0, M, K, grp << 8);
++        tf_common::cp_wait<0>();
+         __syncthreads();
++        if (grp + 1 < grp1) mg_stage_x<8>(tile[(grp + 1) & 1], x, m0, M, K, grp + 1);
++        auto* s_x = tile[grp & 1];
+         const int64_t gbase = static_cast<int64_t>(grp) * n_tiles;
+         if (n0 < N) {
+             const int64_t idx = gbase + n_tile0;
+@@ -158,7 +178,6 @@ tf_mg_q4_gemm_mma(const uint16_t* __restrict__ x, const uint32_t* __restrict__ w
+             const uint32_t so = __ldg(w_so + idx * 8 + g);
+             mg_q4::eval_uint4_pair(s_x, w_lo, w_hi, so, g, t, d10, d11, d12, d13);
+         }
+-        __syncthreads();
+     }
+
+     void* dst = (splits == 1)
+@@ -169,12 +188,13 @@ tf_mg_q4_gemm_mma(const uint16_t* __restrict__ x, const uint32_t* __restrict__ w
+     if (n1 < N) mg_q4::store_mma_tile(dst, dst_f32, M, N, m0, n1, g, t, d10, d11, d12, d13);
+ }
+
++
+ // K-major BN=64 (8 warps x 1 n_tile, 36 regs) MMA GEMM for Split-K down/o/fc (1420+ GB/s).
+ extern "C" __global__ void __launch_bounds__(256)
+ tf_mg_q4_gemm_mma_bn64(const uint16_t* __restrict__ x, const uint32_t* __restrict__ w_mma,
+                        const uint32_t* __restrict__ w_so, void* __restrict__ out,
+                        int M, int N, int K, int out_f32, int splits) {
+-    __shared__ uint16_t s_x[16][mg_q4::kSmemStride];
++    __shared__ uint16_t tile[2][16][mg_q4::kSmemStride];
+     const int warp = threadIdx.x >> 5;
+     const int lane = threadIdx.x & 31;
+     const int g = lane >> 2;
+@@ -193,17 +213,27 @@ tf_mg_q4_gemm_mma_bn64(const uint16_t* __restrict__ x, const uint32_t* __restric
+     const uint4* w_v4 = reinterpret_cast<const uint4*>(w_mma);
+     float d0 = 0.0f, d1 = 0.0f, d2 = 0.0f, d3 = 0.0f;
+
++    mg_stage_x<8>(tile[grp0 & 1], x, m0, M, K, grp0);
+     for (int grp = grp0; grp < grp1; ++grp) {
+-        mg_q4::load_x_group_256(s_x, x, m0, M, K, grp << 8);
+-        __syncthreads();
++        // Fetch independent packed weights before waiting for the activation tile.
++        uint4 w_lo, w_hi;
++        uint32_t so;
+         if (n0 < N) {
+             const int64_t idx = static_cast<int64_t>(grp) * n_tiles + n_tile;
+-            const uint4 w_lo = mg_q4::ld_nc_evict(w_v4 + idx * 64 + lane, pol);
+-            const uint4 w_hi = mg_q4::ld_nc_evict(w_v4 + idx * 64 + 32 + lane, pol);
+-            const uint32_t so = __ldg(w_so + idx * 8 + g);
+-            mg_q4::eval_uint4_pair(s_x, w_lo, w_hi, so, g, t, d0, d1, d2, d3);
++            w_lo = mg_q4::ld_nc_evict(w_v4 + idx * 64 + lane, pol);
++            w_hi = mg_q4::ld_nc_evict(w_v4 + idx * 64 + 32 + lane, pol);
++            so = __ldg(w_so + idx * 8 + g);
+         }
++        // All warps must finish using the other tile before it can be refilled.
++        tf_common::cp_wait<0>();
+         __syncthreads();
++        if (grp + 1 < grp1) {
++            mg_stage_x<8>(tile[(grp + 1) & 1], x, m0, M, K, grp + 1);
++        }
++        auto* s_x = tile[grp & 1];
++        if (n0 < N) {
++            mg_q4::eval_uint4_pair<true>(s_x, w_lo, w_hi, so, g, t, d0, d1, d2, d3);
++        }
+     }
+
+     void* dst = (splits == 1)
+@@ -236,7 +266,7 @@ tf_mg_q4_qkvg_mma(const uint16_t* __restrict__ x,
+                   const uint32_t* __restrict__ wv, const uint32_t* __restrict__ sov, uint16_t* __restrict__ ov, int nv,
+                   const uint32_t* __restrict__ wg, const uint32_t* __restrict__ sog, uint16_t* __restrict__ og, int ng,
+                   float* __restrict__ sk_buf, int M, int K, int splits) {
+-    __shared__ uint16_t s_x[16][mg_q4::kSmemStride];
++    __shared__ uint16_t tile[2][16][mg_q4::kSmemStride];
+     const int bq = (nq + 63) >> 6;
+     const int bk = (nk + 63) >> 6;
+     const int bv = (nv + 63) >> 6;
+@@ -275,17 +305,27 @@ tf_mg_q4_qkvg_mma(const uint16_t* __restrict__ x,
+     const uint4* w_v4 = reinterpret_cast<const uint4*>(w_mma);
+     float d0 = 0.0f, d1 = 0.0f, d2 = 0.0f, d3 = 0.0f;
+
++    mg_stage_x<8>(tile[grp0 & 1], x, m0, M, K, grp0);
+     for (int grp = grp0; grp < grp1; ++grp) {
+-        mg_q4::load_x_group_256(s_x, x, m0, M, K, grp << 8);
+-        __syncthreads();
++        // Fetch independent packed weights before waiting for the activation tile.
++        uint4 w_lo, w_hi;
++        uint32_t so;
+         if (n0 < N) {
+             const int64_t idx = static_cast<int64_t>(grp) * n_tiles + n_tile;
+-            const uint4 w_lo = mg_q4::ld_nc_evict(w_v4 + idx * 64 + lane, pol);
+-            const uint4 w_hi = mg_q4::ld_nc_evict(w_v4 + idx * 64 + 32 + lane, pol);
+-            const uint32_t so = __ldg(w_so + idx * 8 + g);
+-            mg_q4::eval_uint4_pair(s_x, w_lo, w_hi, so, g, t, d0, d1, d2, d3);
++            w_lo = mg_q4::ld_nc_evict(w_v4 + idx * 64 + lane, pol);
++            w_hi = mg_q4::ld_nc_evict(w_v4 + idx * 64 + 32 + lane, pol);
++            so = __ldg(w_so + idx * 8 + g);
+         }
++        // All warps must finish using the other tile before it can be refilled.
++        tf_common::cp_wait<0>();
+         __syncthreads();
++        if (grp + 1 < grp1) {
++            mg_stage_x<8>(tile[(grp + 1) & 1], x, m0, M, K, grp + 1);
++        }
++        auto* s_x = tile[grp & 1];
++        if (n0 < N) {
++            mg_q4::eval_uint4_pair<true>(s_x, w_lo, w_hi, so, g, t, d0, d1, d2, d3);
++        }
+     }
+     if (n0 < N) {
+         if (splits == 1) {
+@@ -342,7 +382,7 @@ tf_mg_q4_gate_up_swiglu_mma(const uint16_t* __restrict__ x,
+                             const uint32_t* __restrict__ w_gate, const uint32_t* __restrict__ so_gate,
+                             const uint32_t* __restrict__ w_up, const uint32_t* __restrict__ so_up,
+                             uint16_t* __restrict__ out, int M, int N, int K) {
+-    __shared__ uint16_t s_x[16][mg_q4::kSmemStride];
++    __shared__ uint16_t tile[2][16][mg_q4::kSmemStride];
+     const int warp = threadIdx.x >> 5;
+     const int lane = threadIdx.x & 31;
+     const int g = lane >> 2;
+@@ -360,22 +400,31 @@ tf_mg_q4_gate_up_swiglu_mma(const uint16_t* __restrict__ x,
+     float g0 = 0.0f, g1 = 0.0f, g2 = 0.0f, g3 = 0.0f;
+     float u0 = 0.0f, u1 = 0.0f, u2 = 0.0f, u3 = 0.0f;
+
++    mg_stage_x<4>(tile[0], x, m0, M, K, 0);
+     for (int grp = 0; grp < n_groups; ++grp) {
+-        mg_q4::load_x_group_128(s_x, x, m0, M, K, grp << 8);
+-        __syncthreads();
++        // Fetch independent packed weights before waiting for the activation tile.
++        uint4 g_lo, g_hi, u_lo, u_hi;
++        uint32_t sog, sou;
+         if (n0 < N) {
+             const int64_t idx = static_cast<int64_t>(grp) * n_tiles + n_tile;
+-            const uint4 g_lo = mg_q4::ld_nc_evict(wg_v4 + idx * 64 + lane, pol);
+-            const uint4 g_hi = mg_q4::ld_nc_evict(wg_v4 + idx * 64 + 32 + lane, pol);
+-            const uint32_t sog = __ldg(so_gate + idx * 8 + g);
+-            mg_q4::eval_uint4_pair(s_x, g_lo, g_hi, sog, g, t, g0, g1, g2, g3);
+-
+-            const uint4 u_lo = mg_q4::ld_nc_evict(wu_v4 + idx * 64 + lane, pol);
+-            const uint4 u_hi = mg_q4::ld_nc_evict(wu_v4 + idx * 64 + 32 + lane, pol);
+-            const uint32_t sou = __ldg(so_up + idx * 8 + g);
+-            mg_q4::eval_uint4_pair(s_x, u_lo, u_hi, sou, g, t, u0, u1, u2, u3);
++            g_lo = mg_q4::ld_nc_evict(wg_v4 + idx * 64 + lane, pol);
++            g_hi = mg_q4::ld_nc_evict(wg_v4 + idx * 64 + 32 + lane, pol);
++            sog = __ldg(so_gate + idx * 8 + g);
++            u_lo = mg_q4::ld_nc_evict(wu_v4 + idx * 64 + lane, pol);
++            u_hi = mg_q4::ld_nc_evict(wu_v4 + idx * 64 + 32 + lane, pol);
++            sou = __ldg(so_up + idx * 8 + g);
+         }
++        // All warps must finish using the other tile before it can be refilled.
++        tf_common::cp_wait<0>();
+         __syncthreads();
++        if (grp + 1 < n_groups) {
++            mg_stage_x<4>(tile[(grp + 1) & 1], x, m0, M, K, grp + 1);
++        }
++        auto* s_x = tile[grp & 1];
++        if (n0 < N) {
++            mg_q4::eval_uint4_pair<true>(s_x, g_lo, g_hi, sog, g, t, g0, g1, g2, g3);
++            mg_q4::eval_uint4_pair<true>(s_x, u_lo, u_hi, sou, g, t, u0, u1, u2, u3);
++        }
+     }
+     if (n0 < N) {
+         const float y0 = __fmul_rn(mg_q4::tf_silu(mg_q4::rbf(g0)), mg_q4::rbf(u0));
+diff --git a/zig/kernels/cuda/muse_glimmer/q4_common.cuh b/zig/kernels/cuda/muse_glimmer/q4_common.cuh
+index 2b9f548..c638f89 100644
+--- a/zig/kernels/cuda/muse_glimmer/q4_common.cuh
++++ b/zig/kernels/cuda/muse_glimmer/q4_common.cuh
+@@ -54,9 +54,17 @@ __device__ __forceinline__ uint16_t store_bf16(float v) {
+     return __bfloat16_as_ushort(__float2bfloat16_rn(v));
+ }
+
++template<bool Matrix = false>
+ __device__ __forceinline__ void load_a_tile(
+     const uint16_t (*s_x)[kSmemStride], int k_off, int g, int t,
+     uint32_t& a0, uint32_t& a1, uint32_t& a2, uint32_t& a3) {
++    if constexpr (Matrix) {
++        const int lane = g * 4 + t;
++        uint32_t a[4];
++        qmm_frag::ldmatrix4(a, &s_x[lane & 15][k_off + (lane >> 4) * 8]);
++        a0 = a[0]; a1 = a[1]; a2 = a[2]; a3 = a[3];
++        return;
++    }
+     const uint32_t* r0 = reinterpret_cast<const uint32_t*>(&s_x[g][k_off]);
+     const uint32_t* r8 = reinterpret_cast<const uint32_t*>(&s_x[g + 8][k_off]);
+     a0 = r0[t];
+@@ -107,33 +115,75 @@ __device__ __forceinline__ void load_x_group_128(
+     }
+ }
+
++// Keep both nibbles in their original positions in a half word.
++// The bias subtraction is exact. Scaling by a power of two does not round.
++template<int Shift>
++__device__ __forceinline__ float dequant_field(uint32_t word, float sc, float off) {
++    constexpr float inv = 1.0f / (1u << Shift);
++    const uint32_t bits = 0x4b000000u | (word & (15u << Shift));
++    const float scaled = __fsub_rn(__uint_as_float(bits), 8388608.0f);
++    return __fmul_rn(__fmaf_rn(scaled, inv, off), sc);
++}
++
++template<int Shift>
++__device__ __forceinline__ uint32_t dequant_fields(uint32_t word, float sc, float off) {
++#if __CUDA_ARCH__ >= 1000
++    // Blackwell can convert both nibbles with packed FP32 arithmetic.
++    const unsigned int a = 0x4b000000u | (word & (15u << Shift));
++    const unsigned int b = 0x4b000000u | (word & (15u << (Shift + 4)));
++    constexpr float inv = 1.0f / (1u << Shift);
++    float lo, hi;
++    asm("{ .reg .b64 x, bias, scale, u, z;\n"
++        "mov.b64 x, {%2, %3};\n"
++        "mov.b64 bias, {%4, %4};\n"
++        "mov.b64 u, {%5, %6};\n"
++        "mov.b64 z, {%7, %7};\n"
++        "mov.b64 scale, {%8, %8};\n"
++        "sub.rn.f32x2 x, x, bias;\n"
++        "fma.rn.f32x2 x, x, u, z;\n"
++        "mul.rn.f32x2 x, x, scale;\n"
++        "mov.b64 {%0, %1}, x; }"
++        : "=f"(lo), "=f"(hi)
++        : "r"(a), "r"(b), "f"(8388608.0f), "f"(inv), "f"(inv / 16.0f),
++          "f"(off), "f"(sc));
++#else
++    const float lo = dequant_field<Shift>(word, sc, off);
++    const float hi = dequant_field<Shift + 4>(word, sc, off);
++#endif
++    uint32_t out;
++    asm("cvt.rn.bf16x2.f32 %0, %2, %1;" : "=r"(out) : "f"(lo), "f"(hi));
++    return out;
++}
++
++template<bool Matrix = false>
+ __device__ __forceinline__ void eval_word_smem(
+     const uint16_t (*s_x)[kSmemStride], uint32_t pack, int sub, float sc, float off,
+     int g, int t, float& d0, float& d1, float& d2, float& d3) {
+     uint32_t a0, a1, a2, a3;
+-    load_a_tile(s_x, sub * 32, g, t, a0, a1, a2, a3);
++    load_a_tile<Matrix>(s_x, sub * 32, g, t, a0, a1, a2, a3);
+     mma_m16n8k16_bf16(d0, d1, d2, d3, a0, a1, a2, a3,
+-                      dequant_pair_bf162(pack & 0xFFu, sc, off),
+-                      dequant_pair_bf162((pack >> 8) & 0xFFu, sc, off));
+-    load_a_tile(s_x, sub * 32 + 16, g, t, a0, a1, a2, a3);
++                      dequant_fields<0>(pack >> 0, sc, off),
++                      dequant_fields<8>(pack >> 0, sc, off));
++    load_a_tile<Matrix>(s_x, sub * 32 + 16, g, t, a0, a1, a2, a3);
+     mma_m16n8k16_bf16(d0, d1, d2, d3, a0, a1, a2, a3,
+-                      dequant_pair_bf162((pack >> 16) & 0xFFu, sc, off),
+-                      dequant_pair_bf162((pack >> 24) & 0xFFu, sc, off));
++                      dequant_fields<0>(pack >> 16, sc, off),
++                      dequant_fields<8>(pack >> 16, sc, off));
+ }
+
++template<bool Matrix = false>
+ __device__ __forceinline__ void eval_uint4_pair(
+     const uint16_t (*s_x)[kSmemStride], uint4 w_lo, uint4 w_hi, uint32_t so,
+     int g, int t, float& d0, float& d1, float& d2, float& d3) {
+     const float sc = __half2float(__ushort_as_half(static_cast<uint16_t>(so & 0xFFFFu)));
+     const float off = __half2float(__ushort_as_half(static_cast<uint16_t>(so >> 16)));
+-    eval_word_smem(s_x, w_lo.x, 0, sc, off, g, t, d0, d1, d2, d3);
+-    eval_word_smem(s_x, w_lo.y, 1, sc, off, g, t, d0, d1, d2, d3);
+-    eval_word_smem(s_x, w_lo.z, 2, sc, off, g, t, d0, d1, d2, d3);
+-    eval_word_smem(s_x, w_lo.w, 3, sc, off, g, t, d0, d1, d2, d3);
+-    eval_word_smem(s_x, w_hi.x, 4, sc, off, g, t, d0, d1, d2, d3);
+-    eval_word_smem(s_x, w_hi.y, 5, sc, off, g, t, d0, d1, d2, d3);
+-    eval_word_smem(s_x, w_hi.z, 6, sc, off, g, t, d0, d1, d2, d3);
+-    eval_word_smem(s_x, w_hi.w, 7, sc, off, g, t, d0, d1, d2, d3);
++    eval_word_smem<Matrix>(s_x, w_lo.x, 0, sc, off, g, t, d0, d1, d2, d3);
++    eval_word_smem<Matrix>(s_x, w_lo.y, 1, sc, off, g, t, d0, d1, d2, d3);
++    eval_word_smem<Matrix>(s_x, w_lo.z, 2, sc, off, g, t, d0, d1, d2, d3);
++    eval_word_smem<Matrix>(s_x, w_lo.w, 3, sc, off, g, t, d0, d1, d2, d3);
++    eval_word_smem<Matrix>(s_x, w_hi.x, 4, sc, off, g, t, d0, d1, d2, d3);
++    eval_word_smem<Matrix>(s_x, w_hi.y, 5, sc, off, g, t, d0, d1, d2, d3);
++    eval_word_smem<Matrix>(s_x, w_hi.z, 6, sc, off, g, t, d0, d1, d2, d3);
++    eval_word_smem<Matrix>(s_x, w_hi.w, 7, sc, off, g, t, d0, d1, d2, d3);
+ }
+
+ __device__ __forceinline__ void store_mma_tile(
+diff --git a/zig/src/families/muse_glimmer/cuda_backend.zig b/zig/src/families/muse_glimmer/cuda_backend.zig
+index b38f447..099b940 100644
+--- a/zig/src/families/muse_glimmer/cuda_backend.zig
++++ b/zig/src/families/muse_glimmer/cuda_backend.zig
+@@ -42,6 +42,8 @@ pub const MuseGlimmer = struct {
+     gpa: std.mem.Allocator,
+     d: *const cuda.Driver,
+     engine: *fwd.Engine,
++    tree_scale: f32 = 0.6,
++    tree_floor: f32 = 0.01,
+     lanes_map: std.AutoHashMapUnmanaged(*const Stream, Lane) = .empty,
+     free_slots: []bool,
+     slot_logits: []cuda.DeviceBuffer,
+@@ -558,7 +560,11 @@ pub const MuseGlimmer = struct {
+             l.held_is_tree = false;
+             const pos0: u64 = req.position - 1;
+             if (x.engine.tree_ops != null and x.engine.w.q4 != null) {
+-                const pr = tree_mod.makeParams(pos0, req.stream.sampling, d);
++                var pr = tree_mod.makeParams(pos0, req.stream.sampling, d);
++                if (pr.noise_w == 0) {
++                    pr.inv_t = x.tree_scale;
++                    pr.min_prob = x.tree_floor;
++                }
+                 try dr.runDraftTree(x.engine.s, x.engine.w, @intCast(l.slot), anchor_tok, pos0, pr, x.engine.use_graphs);
+                 const got = try dr.readDraftTree(x.engine.s, l.held[0..d], l.held_parents[0..d]);
+                 l.held_count = got;
+diff --git a/zig/src/families/muse_glimmer/cuda_native.zig b/zig/src/families/muse_glimmer/cuda_native.zig
+index 166fb46..7ccd8d7 100644
+--- a/zig/src/families/muse_glimmer/cuda_native.zig
++++ b/zig/src/families/muse_glimmer/cuda_native.zig
+@@ -158,6 +158,13 @@ pub fn open(
+
+     own.served = try be.MuseGlimmer.init(gpa, ctx.d, &own.engine);
+     errdefer own.served.deinit();
++    if (own.drafter != null and q4_ptr != null) {
++        const env = @import("sys").environment;
++        if (env.rawText("GLIMMER_TREE_SCALE")) |v| own.served.tree_scale = try std.fmt.parseFloat(f32, v);
++        if (env.rawText("GLIMMER_TREE_FLOOR")) |v| own.served.tree_floor = try std.fmt.parseFloat(f32, v);
++        if (!(own.served.tree_scale >= 0.1 and own.served.tree_scale <= 4 and
++            own.served.tree_floor >= 0 and own.served.tree_floor <= 1)) return error.InvalidTreeParameters;
++    }
+     return .{
+         .backend = own.served.backend(),
+         .facts = own.served.facts(),
+diff --git a/zig/src/families/muse_glimmer/cuda_tree.zig b/zig/src/families/muse_glimmer/cuda_tree.zig
+index 817d6b7..3301977 100644
+--- a/zig/src/families/muse_glimmer/cuda_tree.zig
++++ b/zig/src/families/muse_glimmer/cuda_tree.zig
+@@ -245,7 +245,7 @@ pub const df_window_costs = [_]lanes.config.Cost{
+ };
+
+ pub const df_prior = [_]f64{
+-    0.92, 0.86, 0.80, 0.74, 0.68, 0.62, 0.56, 0.50, 0.45, 0.40, 0.35, 0.30, 0.25, 0.20, 0.16,
++    0.92, 0.86, 0.80, 0.74, 0.70, 0.70, 0.70, 0.70, 0.70, 0.70, 0.70, 0.70, 0.70, 0.70, 0.70,
+ };
+
+ pub fn dupeHeldTree(gpa: std.mem.Allocator, is_tree: bool, held: []const u32, parents: []const i32) !?lanes.stream.Held {

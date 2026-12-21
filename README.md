@@ -5,10 +5,11 @@ Every number in this repository is one row in [`results.jsonl`](results.jsonl), 
 log excerpt under [`logs/`](logs/). [`tools/validate.py`](tools/validate.py) checks both directions: each row against
 its log, and each performance number in the READMEs against `results.jsonl`.
 
-Six recipes and a microbenchmark atlas (the Nemotron and Kimi K3 recipes were added after the first release).
+Serving recipes and a microbenchmark atlas.
 
 | Folder | What it is |
 |---|---|
+| [`recipes/muse-glimmer-gb300/`](recipes/muse-glimmer-gb300/) | Muse Glimmer 1.5 30B on one GB300 with TensorFold. INT4, DFlash-2, a CUDA patch and a coding and review workload |
 | [`recipes/dsv41-flash-1214-one-station/`](recipes/dsv41-flash-1214-one-station/) | DeepSeek-V4.1-Flash-1214 day-zero evaluation on one Station: three engines side by side (TensorFold Fleet v3.6.1 on `1` GB300, vLLM MegaMoE Grace-only on `1` GB300, and vLLM M3 + RTX PRO 6000 sidecar), plus `D1`/`D0` parity and parallel tool calling |
 | [`recipes/dsv41-flash-sidecar/`](recipes/dsv41-flash-sidecar/) | DeepSeek-V4.1-Flash on one Station, with the RTX PRO 6000 serving the cold experts (original-el8's sidecar design on public b12x). Also run as two independent copies, one per Station (DP2). Plus prefill-biased expert slots (pre-registered): +7% `16K` prefill against our own same-session recipe, decode unchanged, long-context accuracy non-inferior |
 | [`recipes/dsv4-pro-two-stations/`](recipes/dsv4-pro-two-stations/) | DeepSeek-V4-Pro-0813 (1.6T parameters) across both Stations: E1 stock, E2 hot/cold expert split, E3 with an RTX PRO 6000 warm-expert tier on each Station. Plus the bundled DSpark drafter: hung unfixed, then made servable by a rank-symmetric guard and skip-draft (20-min streaming soak passed) |

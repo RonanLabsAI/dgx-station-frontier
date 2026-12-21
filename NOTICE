@@ -56,6 +56,10 @@ Third-party software used but NOT included
 - compressed-tensors (neuralmagic, Apache-2.0) and humming (in vLLM, Apache-2.0): recipes/kimi-k3/vllm/hook converts
   between their 3-bit packing layouts; no code from either is included.
 
+TensorFold (https://github.com/ashhart/TensorFold, commit 0df3436105adacaba792b642520102afd69dd520)
+Copyright 2026 TensorFold contributors. Apache-2.0. RonanLabs modified the Glimmer CUDA and Zig sources in
+recipes/muse-glimmer-gb300/glimmer.patch. The earlier MIT notice is in recipes/muse-glimmer-gb300/TensorFold-MIT.txt.
+
 Referenced, nothing copied
 --------------------------
 
