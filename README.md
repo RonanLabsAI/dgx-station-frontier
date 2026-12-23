@@ -9,6 +9,7 @@ Serving recipes and a microbenchmark atlas.
 
 | Folder | What it is |
 |---|---|
+| [`recipes/glm54-dgx-stations/`](recipes/glm54-dgx-stations/) | Full GLM-5.4 (754B NVFP4, 106 looped layers) across 1x GB300, 1x GB300 + RTX PRO 6000 (`b12x` warm tier + 28 loop layers native), and 2x Stations (400G One-Shot RoCE + PDL + `DFlash-2`), plus Day-0 vLLM `glm_loop` quantization fix and 4-GPU NVFP4 negative check |
 | [`recipes/muse-glimmer-gb300/`](recipes/muse-glimmer-gb300/) | Muse Glimmer 1.5 30B on one GB300 with TensorFold. INT4, DFlash-2, a CUDA patch and a coding and review workload |
 | [`recipes/dsv41-flash-1214-one-station/`](recipes/dsv41-flash-1214-one-station/) | DeepSeek-V4.1-Flash-1214 day-zero evaluation on one Station: three engines side by side (TensorFold Fleet v3.6.1 on `1` GB300, vLLM MegaMoE Grace-only on `1` GB300, and vLLM M3 + RTX PRO 6000 sidecar), plus `D1`/`D0` parity and parallel tool calling |
 | [`recipes/dsv41-flash-sidecar/`](recipes/dsv41-flash-sidecar/) | DeepSeek-V4.1-Flash on one Station, with the RTX PRO 6000 serving the cold experts (original-el8's sidecar design on public b12x). Also run as two independent copies, one per Station (DP2). Plus prefill-biased expert slots (pre-registered): +7% `16K` prefill against our own same-session recipe, decode unchanged, long-context accuracy non-inferior |

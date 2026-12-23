@@ -1,0 +1,63 @@
+# GLM-5.4 (754B NVFP4) DGX Station benchmark receipts — 2026-12-23 PT
+# Checkpoint: RadixArk/GLM-5.4-NVFP4 (435 GiB) + Inferact/GLM-5.4-DFlash2 (3.6 GiB)
+# Single-station image: vllm/vllm-openai:glm54 (vllm/vllm-openai@sha256:bde579c2994540ae6b205f1fa139b0323893f207f5499236687dd7e4652e4238)
+# Two-station image:    lmsysorg/sglang:glm-5.4 (lmsysorg/sglang@sha256:2f70345d3d9c2f9f560342efff3cd209e90806d35e2012988adc455c333b9e75)
+# Format: tag mode prose_tps code_tps math_tps ttft_s batch_summary prefill_summary
+
+t1-i01-stock-uva quick prose=16.38 code=16.35 math=16.37 ttft=15.570s C2=19.9 C4=25.6 C8=33.0 P8k=1631.3
+t1-i02-slot96-uniform quick prose=35.83 code=34.03 math=34.82 ttft=1.049s C2=45.6 C4=60.6 C8=75.8 P8k=1476.9
+t1-i03-loop192-slotmap quick prose=36.36 code=35.53 math=35.91 ttft=1.055s C2=44.5 C4=60.0 C8=84.8 P8k=1440.1
+t1-i04-loop192-dflash2 quick prose=47.51 code=41.53 math=44.36 ttft=1.138s C2=29.1 C4=22.7 C8=34.0 P8k=1434.4
+t1-i06-emp8896-dflash3 quick prose=61.27 code=56.30 math=56.25 ttft=1.114s C2=61.0 C4=44.0 C8=38.2 P8k=1443.6
+t1-i07-emp8896-dflash2-fuse4 quick prose=63.93 code=55.17 math=54.29 ttft=1.030s C2=68.8 C4=66.6 C8=41.1 P8k=1480.3
+t1-i08-native20-dflash2-fuse4 quick prose=48.95 code=50.20 math=51.86 ttft=0.725s C2=61.2 C4=48.6 C8=56.7 P8k=2153.1
+t1-i09-emp9280-dflash2-fuse4-b8k quick prose=66.02 code=56.41 math=56.52 ttft=1.051s C2=66.5 C4=70.4 C8=42.2 P8k=1440.6
+t1-i09-emp9280-full full prose=59.01 code=56.11 math=58.95 ttft=1.078s C2=61.0 C4=76.2 C8=42.0 P8k=1418.5 P32k=2138.2
+t2-i01-rtx6000-4000emp-dflash2 quick prose=55.86 code=48.89 math=50.54 ttft=1.109s C2=26.1 C4=35.9 C8=35.3 P8k=1494.1
+t2-i02-rtx6000-4000emp-dflash3-fuse4 quick prose=60.72 code=57.05 math=57.90 ttft=1.080s C2=68.6 C4=44.5 C8=57.1 P8k=1422.5
+t2-i03-b12x-native28-dflash2 quick prose=70.24 code=68.41 math=65.50 ttft=0.564s C2=65.6 C4=87.2 C8=124.3 P8k=2743.6
+t2-i04-b12x-outer47-dflash3 quick prose=80.84 code=73.45 math=81.03 ttft=0.585s C2=58.4 C4=85.4 C8=111.0 P8k=2781.4
+t2-i04-b12x-full full prose=78.60 code=77.26 math=75.20 ttft=0.569s C2=57.7 C4=90.6 C8=121.0 P8k=2650.8 P32k=3846.5
+t2-i05-b12x-outer47-dflash4 quick prose=84.56 code=74.34 math=76.62 ttft=0.572s C2=64.8 C4=84.3 C8=72.6 P8k=2719.6
+t2-i06-b12x-outer47x92-dflash5 quick prose=89.31 code=80.95 math=74.15 ttft=0.552s C2=63.0 C4=81.8 C8=69.3 P8k=2709.7
+t2-i06-b12x-full full prose=80.03 code=79.51 math=75.39 ttft=0.592s C2=67.4 C4=85.4 C8=71.6 P8k=2672.1 P32k=3814.8
+t2-i07-b12x-outer47x94-dflash4-ffi quick prose=86.31 code=76.47 math=80.05 ttft=0.581s C2=60.5 C4=82.5 C8=80.0 P8k=2716.8
+t2-i08-b12x-outer47x94-dflash7-ffi quick prose=85.97 code=69.53 math=74.26 ttft=0.634s C2=59.0 C4=76.5 C8=69.9 P8k=2712.6
+t2-i09-b12x-outer47x92-dflash6-ffi quick prose=81.15 code=78.38 math=81.93 ttft=0.644s C2=59.9 C4=79.1 C8=71.2 P8k=2666.4
+t2-i10-b12x-outer47x94-dflash5-ffi quick prose=88.83 code=76.97 math=71.34 ttft=0.612s C2=59.6 C4=89.5 C8=72.4 P8k=2636.2
+t3-i01-warm quick prose=65.75 code=65.75 math=65.75 ttft=0.353s C4=179.4 C8=310.6 C16=451.1 P8k=4851.3
+t3-i02-dd-dualrail quick prose=66.03 code=66.07 math=66.06 ttft=0.567s C4=179.1 C8=313.6 C16=492.8 P8k=8956.0
+t3-i03-oneshot-fused-pdl quick prose=78.57 code=78.59 math=78.59 ttft=0.528s C4=208.8 C8=362.4 C16=582.2 P8k=8757.4
+t3-i04-mtp3 quick prose=154.36 code=157.63 math=148.22 ttft=0.372s C4=277.5 C8=475.4 C16=752.1 P8k=8705.2
+t3-i05-dflash2 quick prose=180.44 code=156.53 math=177.26 ttft=0.375s C4=313.7 C8=475.7 C16=748.4 P8k=8449.0
+t3-i06-dflash2-fa4-dense quick prose=157.67 code=200.21 math=161.54 ttft=0.363s C4=395.9 C8=552.0 C16=742.8 P8k=8352.9
+t3-i07-dflash2-fa4-only quick prose=201.00 code=176.88 math=200.49 ttft=0.373s C4=396.9 C8=533.7 C16=769.4 P8k=8309.0
+t3-i08-dflash2-tune1 quick prose=19.16 code=17.37 math=19.24 ttft=0.771s C4=68.5 C8=122.3 C16=209.9 P8k=5985.1
+t3-i09-dflash2-b6 quick prose=183.10 code=191.72 math=189.05 ttft=0.374s C4=384.6 C8=538.1 C16=777.0 P8k=8804.5
+t3-i10-routed-baseline quick prose=176.95 code=192.55 math=173.73 ttft=0.369s C4=391.9 C8=586.3 C16=749.9 P8k=8393.3
+t3-i11-4gpu-sidecar quick prose=200.82 code=199.78 math=181.59 ttft=0.412s C4=380.5 C8=539.1 C16=749.9 P8k=8783.0
+t3-i12-4gpu-true-decode-24e quick prose=120.88 code=137.11 math=118.10 ttft=0.370s C4=264.0 C8=438.7 C16=743.2 P8k=8433.2
+t3-i13-4gpu-c16c32-24e quick prose=184.46 code=179.75 math=170.39 ttft=0.357s C4=368.8 C8=544.1 C16=686.0 C32=1270.5 P8k=8888.2
+t3-i14-dflash2-bv-gc-shfuse quick prose=20.38 code=18.79 math=19.24 ttft=0.772s C4=62.3 C8=118.5 C16=227.5 C32=432.6 P8k=6741.9
+t3-i15-dflash2-bv-clean quick prose=201.33 code=182.14 math=175.56 ttft=0.374s C4=388.5 C8=546.7 C16=758.3 C32=1448.6 P8k=8327.2
+t3-i16-nvfp4-os16-pertok quick prose=194.04 code=212.64 math=154.76 ttft=0.370s C4=362.6 C8=541.3 C16=800.6 C32=1461.0 P8k=8595.4
+t3-i16-nvfp4-full full prose=191.29 code=177.96 math=165.82 ttft=0.380s C4=356.8 C8=523.9 C16=752.2 C32=1391.3 P8k=8840.4 P32k=10814.2
+
+# 12-task deterministic quality suite (5 math, 2 logic, 1 JSON, 4 executed Python tasks; greedy temp=0)
+QUALITY t1-i02-slot96-uniform-quality passed=12/12 wall_s=90.27 tokens=2718
+QUALITY t1-i04-loop192-dflash2-quality passed=12/12 wall_s=63.79 tokens=3024
+QUALITY t1-i07-emp8896-dflash2-fuse4-quality passed=12/12 wall_s=53.48 tokens=2577
+QUALITY t1-i09-emp9280-dflash2-fuse4-b8k-quality passed=12/12 wall_s=52.74 tokens=2577
+QUALITY t2-i01-rtx6000-4000emp-dflash2-quality passed=12/12 wall_s=50.05 tokens=2789
+QUALITY t2-i02-rtx6000-4000emp-dflash3-fuse4-quality passed=12/12 wall_s=50.36 tokens=2636
+QUALITY t2-i03-b12x-native28-dflash2-quality passed=12/12 wall_s=42.19 tokens=2558
+QUALITY t2-i04-b12x-outer47-dflash3-quality passed=12/12 wall_s=38.37 tokens=2748
+QUALITY t2-i05-b12x-outer47-dflash4-quality passed=12/12 wall_s=36.23 tokens=2698
+QUALITY t2-i06-b12x-outer47x92-dflash5-quality passed=12/12 wall_s=37.13 tokens=2924
+QUALITY t2-i07-b12x-outer47x94-dflash4-ffi-quality passed=12/12 wall_s=36.84 tokens=2876
+QUALITY t2-i08-b12x-outer47x94-dflash7-ffi-quality passed=12/12 wall_s=33.09 tokens=2749
+QUALITY t2-i09-b12x-outer47x92-dflash6-ffi-quality passed=12/12 wall_s=33.69 tokens=2690
+QUALITY t2-i10-b12x-outer47x94-dflash5-ffi-quality passed=12/12 wall_s=32.77 tokens=2628
+QUALITY t3-i01-quality passed=11/12 wall_s=42.27 tokens=2512
+QUALITY t3-i07-quality passed=12/12 wall_s=18.49 tokens=3003
+QUALITY t3-i16-quality passed=12/12 wall_s=15.43 tokens=2886
