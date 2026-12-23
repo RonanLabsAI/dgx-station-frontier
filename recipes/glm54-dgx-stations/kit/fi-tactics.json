@@ -1,0 +1,175 @@
+{
+ "tactics": {
+  "1": [
+   17,
+   37
+  ],
+  "2": [
+   16,
+   37
+  ],
+  "4": [
+   16,
+   36
+  ],
+  "8": [
+   16,
+   37
+  ],
+  "16": [
+   17,
+   37
+  ],
+  "32": [
+   16,
+   37
+  ]
+ },
+ "tune_layer": 43,
+ "check": {
+  "43/1": {
+   "default_us": 96.4,
+   "tuned_us": 60.4,
+   "same": 100,
+   "cos_vs_default": 1.0000001192092896
+  },
+  "43/2": {
+   "default_us": 104.1,
+   "tuned_us": 66.1,
+   "same": 100,
+   "cos_vs_default": 0.9999998807907104
+  },
+  "43/4": {
+   "default_us": 163.3,
+   "tuned_us": 117.4,
+   "same": 100,
+   "cos_vs_default": 1.0000001192092896
+  },
+  "43/8": {
+   "default_us": 252.2,
+   "tuned_us": 212.6,
+   "same": 100,
+   "cos_vs_default": 1.0000001192092896
+  },
+  "43/16": {
+   "default_us": 486.4,
+   "tuned_us": 426.9,
+   "same": 100,
+   "cos_vs_default": 1.0
+  },
+  "43/32": {
+   "default_us": 652.0,
+   "tuned_us": 576.5,
+   "same": 100,
+   "cos_vs_default": 1.0000001192092896
+  },
+  "39/1": {
+   "default_us": 84.6,
+   "tuned_us": 54.2,
+   "same": 100,
+   "cos_vs_default": 1.0
+  },
+  "39/2": {
+   "default_us": 95.4,
+   "tuned_us": 58.4,
+   "same": 100,
+   "cos_vs_default": 0.9999998807907104
+  },
+  "39/4": {
+   "default_us": 185.9,
+   "tuned_us": 144.2,
+   "same": 100,
+   "cos_vs_default": 1.0
+  },
+  "39/8": {
+   "default_us": 263.4,
+   "tuned_us": 225.9,
+   "same": 100,
+   "cos_vs_default": 1.0
+  },
+  "39/16": {
+   "default_us": 341.1,
+   "tuned_us": 295.2,
+   "same": 100,
+   "cos_vs_default": 1.0000001192092896
+  },
+  "39/32": {
+   "default_us": 377.5,
+   "tuned_us": 347.1,
+   "same": 100,
+   "cos_vs_default": 0.9999998807907104
+  },
+  "40/1": {
+   "default_us": 80.7,
+   "tuned_us": 54.0,
+   "same": 100,
+   "cos_vs_default": 1.0
+  },
+  "40/2": {
+   "default_us": 90.8,
+   "tuned_us": 56.3,
+   "same": 100,
+   "cos_vs_default": 1.0
+  },
+  "40/4": {
+   "default_us": 106.7,
+   "tuned_us": 64.0,
+   "same": 100,
+   "cos_vs_default": 0.9999999403953552
+  },
+  "40/8": {
+   "default_us": 170.4,
+   "tuned_us": 129.3,
+   "same": 100,
+   "cos_vs_default": 1.0
+  },
+  "40/16": {
+   "default_us": 181.1,
+   "tuned_us": 143.6,
+   "same": 100,
+   "cos_vs_default": 1.0
+  },
+  "40/32": {
+   "default_us": 175.9,
+   "tuned_us": 147.0,
+   "same": 100,
+   "cos_vs_default": 0.9999998807907104
+  },
+  "50/1": {
+   "default_us": 85.1,
+   "tuned_us": 56.9,
+   "same": 100,
+   "cos_vs_default": 1.0
+  },
+  "50/2": {
+   "default_us": 85.8,
+   "tuned_us": 59.5,
+   "same": 100,
+   "cos_vs_default": 1.0
+  },
+  "50/4": {
+   "default_us": 160.3,
+   "tuned_us": 111.4,
+   "same": 100,
+   "cos_vs_default": 1.0
+  },
+  "50/8": {
+   "default_us": 264.5,
+   "tuned_us": 218.0,
+   "same": 100,
+   "cos_vs_default": 0.9999999403953552
+  },
+  "50/16": {
+   "default_us": 450.4,
+   "tuned_us": 394.3,
+   "same": 100,
+   "cos_vs_default": 0.9999999403953552
+  },
+  "50/32": {
+   "default_us": 738.1,
+   "tuned_us": 651.5,
+   "same": 100,
+   "cos_vs_default": 1.0
+  }
+ }
+}
