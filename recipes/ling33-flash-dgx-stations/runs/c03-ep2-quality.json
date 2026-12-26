@@ -1,0 +1,105 @@
+{
+  "tag": "c03-ep2",
+  "passed": 11,
+  "total": 12,
+  "wall_s": 4.621,
+  "total_tokens": 584,
+  "results": [
+    {
+      "id": "math_01",
+      "passed": true,
+      "detail": "got=290071 expected=290071",
+      "wall_s": 0.309,
+      "tokens": 22,
+      "output": "309524 - 19453 = 290071"
+    },
+    {
+      "id": "math_02",
+      "passed": true,
+      "detail": "got=72 expected=72",
+      "wall_s": 0.234,
+      "tokens": 3,
+      "output": "72"
+    },
+    {
+      "id": "math_03",
+      "passed": false,
+      "detail": "got=467 expected=401",
+      "wall_s": 0.251,
+      "tokens": 4,
+      "output": "467"
+    },
+    {
+      "id": "math_04",
+      "passed": true,
+      "detail": "got=3 expected=3",
+      "wall_s": 0.231,
+      "tokens": 2,
+      "output": "3"
+    },
+    {
+      "id": "math_05",
+      "passed": true,
+      "detail": "got=328 expected=328",
+      "wall_s": 0.256,
+      "tokens": 4,
+      "output": "328"
+    },
+    {
+      "id": "logic_01",
+      "passed": true,
+      "detail": "text='Alice'",
+      "wall_s": 0.237,
+      "tokens": 2,
+      "output": "Alice"
+    },
+    {
+      "id": "logic_02",
+      "passed": true,
+      "detail": "got=5 expected=5",
+      "wall_s": 0.235,
+      "tokens": 2,
+      "output": "5"
+    },
+    {
+      "id": "json_01",
+      "passed": true,
+      "detail": "got={'model': 'Ling-3.3-flash', 'layers': 72, 'experts': 512, 'active_experts': 8}",
+      "wall_s": 0.342,
+      "tokens": 39,
+      "output": "{\"model\": \"Ling-3.3-flash\", \"layers\": 72, \"experts\": 512, \"active_experts\": 8}"
+    },
+    {
+      "id": "code_01",
+      "passed": true,
+      "detail": "ok",
+      "wall_s": 0.567,
+      "tokens": 100,
+      "output": "def merge_intervals(intervals):\n    if not intervals:\n        return []\n    intervals.sort(key=lambda x: x[0])\n    merged = [intervals[0]]\n    for current in intervals[1:]:\n        last = merged[-1]\n        if current[0] <= last[1]:\n            last[1] = max(last[1], current[1])\n        else:\n      "
+    },
+    {
+      "id": "code_02",
+      "passed": true,
+      "detail": "ok",
+      "wall_s": 0.764,
+      "tokens": 162,
+      "output": "def lru_eval(cap, ops):\n    cache = {}\n    order = []\n    res = []\n    for op in ops:\n        if op[0] == 'put':\n            k, v = op[1], op[2]\n            if k in cache:\n                order.remove(k)\n            elif len(cache) >= cap:\n                lru = order.pop(0)\n                del cache"
+    },
+    {
+      "id": "code_03",
+      "passed": true,
+      "detail": "ok",
+      "wall_s": 0.746,
+      "tokens": 173,
+      "output": "def topo_sort(n, edges):\n    import heapq\n    graph = [[] for _ in range(n)]\n    indeg = [0] * n\n    for u, v in edges:\n        graph[u].append(v)\n        indeg[v] += 1\n    heap = [i for i in range(n) if indeg[i] == 0]\n    heapq.heapify(heap)\n    order = []\n    while heap:\n        u = heapq.heappop("
+    },
+    {
+      "id": "code_04",
+      "passed": true,
+      "detail": "ok",
+      "wall_s": 0.448,
+      "tokens": 71,
+      "output": "def max_subarray_sum(nums):\n    if not nums:\n        return 0\n    max_sum = current_sum = nums[0]\n    for num in nums[1:]:\n        current_sum = max(num, current_sum + num)\n        max_sum = max(max_sum, current_sum)\n    return max_sum"
+    }
+  ]
+}

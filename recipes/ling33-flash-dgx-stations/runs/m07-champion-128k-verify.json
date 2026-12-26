@@ -1,0 +1,14 @@
+{
+  "prompt_tokens": 113071,
+  "dt": 9.182190537918359,
+  "prefill_tok_s": 12314.163982229198,
+  "answer": "",
+  "pass": false,
+  "math_03_thinking": {
+    "prompt": "How many positive integers n <= 1000 are divisible by 3 or 5, but NOT by 15? Reply with ONLY the integer.",
+    "dt": 1.0854038307443261,
+    "content": "401",
+    "reasoning_len": 571,
+    "pass": true
+  }
+}

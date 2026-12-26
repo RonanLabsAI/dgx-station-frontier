@@ -1,0 +1,255 @@
+{
+  "tag": "t3-i16-nvfp4-full",
+  "mode": "full",
+  "timestamp_utc": "2026-12-23T19:52:55.796587+00:00",
+  "base_url": "http://127.0.0.1:8004/v1",
+  "model": "glm-5.4",
+  "c1": {
+    "prose": {
+      "decode_tps_median": 191.29,
+      "output_tps_median": 149.48,
+      "ttft_s_median": 0.3796,
+      "spec": {
+        "sglang_accept_len": 3.325,
+        "sglang_accept_rate": 0.3321
+      },
+      "runs": [
+        {
+          "prompt_tokens": 69,
+          "completion_tokens": 256,
+          "wall_s": 1.7126,
+          "ttft_s": 0.3796,
+          "output_tps": 149.48,
+          "decode_tps": 191.29,
+          "sample_prefix": "The user wants a long, flowing essay on:\n1. Why careful engineers keep written records of their experiments\n2. How those"
+        },
+        {
+          "prompt_tokens": 68,
+          "completion_tokens": 256,
+          "wall_s": 1.6872,
+          "ttft_s": 0.3714,
+          "output_tps": 151.73,
+          "decode_tps": 193.79,
+          "sample_prefix": "The user wants a long, flowing essay on three interconnected topics:\n1. Why careful engineers keep written records of th"
+        },
+        {
+          "prompt_tokens": 69,
+          "completion_tokens": 256,
+          "wall_s": 1.7751,
+          "ttft_s": 0.3961,
+          "output_tps": 144.22,
+          "decode_tps": 184.92,
+          "sample_prefix": "The user wants a long, flowing essay on:\n1. Why careful engineers keep written records of their experiments\n2. How those"
+        }
+      ]
+    },
+    "code": {
+      "decode_tps_median": 177.96,
+      "output_tps_median": 140.97,
+      "ttft_s_median": 0.3831,
+      "spec": {
+        "sglang_accept_len": 2.475,
+        "sglang_accept_rate": 0.2107
+      },
+      "runs": [
+        {
+          "prompt_tokens": 74,
+          "completion_tokens": 256,
+          "wall_s": 1.816,
+          "ttft_s": 0.3831,
+          "output_tps": 140.97,
+          "decode_tps": 177.96,
+          "sample_prefix": "The user wants a complete, well-documented Python module implementing an in-memory B+ tree with:\n- insert\n- delete\n- ran"
+        },
+        {
+          "prompt_tokens": 72,
+          "completion_tokens": 256,
+          "wall_s": 1.7249,
+          "ttft_s": 0.4011,
+          "output_tps": 148.41,
+          "decode_tps": 192.62,
+          "sample_prefix": "The user wants a complete, well-documented Python module implementing an in-memory B+ tree with:\n- insert\n- delete\n- ran"
+        },
+        {
+          "prompt_tokens": 73,
+          "completion_tokens": 256,
+          "wall_s": 1.9781,
+          "ttft_s": 0.3714,
+          "output_tps": 129.42,
+          "decode_tps": 158.72,
+          "sample_prefix": "The user wants a complete, well-documented Python module implementing an in-memory B+ tree with:\n- insert\n- delete\n- ran"
+        }
+      ]
+    },
+    "math": {
+      "decode_tps_median": 165.82,
+      "output_tps_median": 132.69,
+      "ttft_s_median": 0.3721,
+      "spec": {
+        "sglang_accept_len": 3.925,
+        "sglang_accept_rate": 0.4179
+      },
+      "runs": [
+        {
+          "prompt_tokens": 80,
+          "completion_tokens": 256,
+          "wall_s": 2.0646,
+          "ttft_s": 0.3721,
+          "output_tps": 124.0,
+          "decode_tps": 150.67,
+          "sample_prefix": "The user wants a complete derivation for a 3x3 coupled linear ODE system with damping and periodic forcing. They haven't"
+        },
+        {
+          "prompt_tokens": 78,
+          "completion_tokens": 256,
+          "wall_s": 1.9294,
+          "ttft_s": 0.3916,
+          "output_tps": 132.69,
+          "decode_tps": 165.82,
+          "sample_prefix": "The user wants a complete, step-by-step derivation for a 3x3 coupled linear ODE system with damping and periodic forcing"
+        },
+        {
+          "prompt_tokens": 79,
+          "completion_tokens": 256,
+          "wall_s": 1.6878,
+          "ttft_s": 0.3673,
+          "output_tps": 151.68,
+          "decode_tps": 193.11,
+          "sample_prefix": "The user wants a complete derivation for a 3x3 coupled linear ODE system with damping and periodic forcing. They haven't"
+        }
+      ]
+    }
+  },
+  "batch": {
+    "4": {
+      "agg_tps_median": 356.82,
+      "per_stream_median_tps": 98.48,
+      "runs": [
+        {
+          "conc": 4,
+          "total_tokens": 1024,
+          "wall_s": 2.7431,
+          "agg_tps": 373.31,
+          "per_stream_median_tps": 101.56
+        },
+        {
+          "conc": 4,
+          "total_tokens": 1024,
+          "wall_s": 3.0088,
+          "agg_tps": 340.33,
+          "per_stream_median_tps": 95.4
+        }
+      ]
+    },
+    "8": {
+      "agg_tps_median": 523.88,
+      "per_stream_median_tps": 69.09,
+      "runs": [
+        {
+          "conc": 8,
+          "total_tokens": 2048,
+          "wall_s": 3.6869,
+          "agg_tps": 555.48,
+          "per_stream_median_tps": 74.74
+        },
+        {
+          "conc": 8,
+          "total_tokens": 2048,
+          "wall_s": 4.1602,
+          "agg_tps": 492.28,
+          "per_stream_median_tps": 63.45
+        }
+      ]
+    },
+    "16": {
+      "agg_tps_median": 752.18,
+      "per_stream_median_tps": 49.36,
+      "runs": [
+        {
+          "conc": 16,
+          "total_tokens": 4096,
+          "wall_s": 5.5564,
+          "agg_tps": 737.17,
+          "per_stream_median_tps": 49.11
+        },
+        {
+          "conc": 16,
+          "total_tokens": 4096,
+          "wall_s": 5.339,
+          "agg_tps": 767.19,
+          "per_stream_median_tps": 49.6
+        }
+      ]
+    },
+    "32": {
+      "agg_tps_median": 1391.35,
+      "per_stream_median_tps": 48.63,
+      "runs": [
+        {
+          "conc": 32,
+          "total_tokens": 8192,
+          "wall_s": 5.7083,
+          "agg_tps": 1435.1,
+          "per_stream_median_tps": 48.48
+        },
+        {
+          "conc": 32,
+          "total_tokens": 8192,
+          "wall_s": 6.0789,
+          "agg_tps": 1347.6,
+          "per_stream_median_tps": 48.79
+        }
+      ]
+    }
+  },
+  "prefill": {
+    "8192": {
+      "prefill_tps_median": 8840.4,
+      "latency_s_median": 0.963,
+      "runs": [
+        {
+          "target_tokens": 8192,
+          "prompt_tokens": 8510,
+          "latency_s": 0.9626,
+          "prefill_tps": 8840.4
+        },
+        {
+          "target_tokens": 8192,
+          "prompt_tokens": 8507,
+          "latency_s": 0.9623,
+          "prefill_tps": 8840.7
+        },
+        {
+          "target_tokens": 8192,
+          "prompt_tokens": 8504,
+          "latency_s": 0.9628,
+          "prefill_tps": 8832.6
+        }
+      ]
+    },
+    "32768": {
+      "prefill_tps_median": 10814.2,
+      "latency_s_median": 3.143,
+      "runs": [
+        {
+          "target_tokens": 32768,
+          "prompt_tokens": 33975,
+          "latency_s": 3.1417,
+          "prefill_tps": 10814.2
+        },
+        {
+          "target_tokens": 32768,
+          "prompt_tokens": 34026,
+          "latency_s": 3.2297,
+          "prefill_tps": 10535.2
+        },
+        {
+          "target_tokens": 32768,
+          "prompt_tokens": 33989,
+          "latency_s": 3.143,
+          "prefill_tps": 10814.3
+        }
+      ]
+    }
+  }
+}

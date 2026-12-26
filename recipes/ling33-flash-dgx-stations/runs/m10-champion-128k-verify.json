@@ -1,0 +1,13 @@
+{
+  "prompt_tokens": 124824,
+  "dt": 10.085961360950023,
+  "prefill_tok_s": 12376.014098495663,
+  "answer": "FALCON-7391",
+  "pass": true,
+  "math_03_thinking": {
+    "dt": 1.4424679069779813,
+    "content": "401",
+    "reasoning_len": 779,
+    "pass": true
+  }
+}

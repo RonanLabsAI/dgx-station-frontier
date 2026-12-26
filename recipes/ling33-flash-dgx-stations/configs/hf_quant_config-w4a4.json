@@ -1,0 +1,28 @@
+{
+  "quantization": {
+    "quant_algo": "NVFP4",
+    "group_size": 16,
+    "kv_cache_quant_algo": null,
+    "exclude_modules": [
+      "visual.*",
+      "linear_proj.*",
+      "language_model.lm_head",
+      "language_model.model.word_embeddings",
+      "language_model.model.norm",
+      "language_model.model.layers.*.self_attn",
+      "language_model.model.layers.*.self_attn.*",
+      "language_model.model.layers.*.input_layernorm",
+      "language_model.model.layers.*.post_attention_layernorm",
+      "language_model.model.layers.*.mlp.gate",
+      "language_model.model.layers.*.mlp.shared_experts.*",
+      "language_model.model.layers.0.mlp.gate_up_proj",
+      "language_model.model.layers.0.mlp.down_proj",
+      "language_model.model.layers.1.mlp.gate_up_proj",
+      "language_model.model.layers.1.mlp.down_proj",
+      "language_model.model.layers.2.mlp.gate_up_proj",
+      "language_model.model.layers.2.mlp.down_proj",
+      "language_model.model.layers.3.mlp.gate_up_proj",
+      "language_model.model.layers.3.mlp.down_proj"
+    ]
+  }
+}
