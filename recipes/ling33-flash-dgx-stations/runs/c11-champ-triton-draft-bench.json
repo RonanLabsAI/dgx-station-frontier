@@ -1,0 +1,284 @@
+{
+  "tag": "c11-champ-triton-draft",
+  "mode": "full",
+  "timestamp_utc": "2026-12-26T15:37:36.272762+00:00",
+  "base_url": "http://127.0.0.1:8007/v1",
+  "model": "ling-3.3-flash",
+  "c1": {
+    "prose": {
+      "decode_tps_median": 131.32,
+      "output_tps_median": 119.04,
+      "ttft_s_median": 0.1966,
+      "spec": {
+        "vllm_drafts": 334.0,
+        "vllm_accepted": 435.0,
+        "vllm_draft_tokens": 1670.0,
+        "accept_len": 2.302,
+        "accept_rate": 0.2605
+      },
+      "runs": [
+        {
+          "prompt_tokens": 86,
+          "completion_tokens": 256,
+          "wall_s": 2.3166,
+          "ttft_s": 0.1966,
+          "output_tps": 110.51,
+          "decode_tps": 120.28,
+          "sample_prefix": "The laboratory is a theater of the unexpected. It is a space where the pristine, logical edifices of theory collide with"
+        },
+        {
+          "prompt_tokens": 82,
+          "completion_tokens": 256,
+          "wall_s": 2.1506,
+          "ttft_s": 0.2106,
+          "output_tps": 119.04,
+          "decode_tps": 131.44,
+          "sample_prefix": "In the quiet, often solitary act of turning a dial, mixing a reagent, or running a line of code, the engineer is engaged"
+        },
+        {
+          "prompt_tokens": 86,
+          "completion_tokens": 256,
+          "wall_s": 2.1381,
+          "ttft_s": 0.1962,
+          "output_tps": 119.73,
+          "decode_tps": 131.32,
+          "sample_prefix": "The laboratory is a theater of the unexpected. It is a space where the pristine, linear logic of a hypothesis collides w"
+        }
+      ]
+    },
+    "code": {
+      "decode_tps_median": 213.63,
+      "output_tps_median": 182.89,
+      "ttft_s_median": 0.2147,
+      "spec": {
+        "vllm_drafts": 198.0,
+        "vllm_accepted": 570.0,
+        "vllm_draft_tokens": 990.0,
+        "accept_len": 3.879,
+        "accept_rate": 0.5758
+      },
+      "runs": [
+        {
+          "prompt_tokens": 89,
+          "completion_tokens": 256,
+          "wall_s": 1.3998,
+          "ttft_s": 0.2061,
+          "output_tps": 182.89,
+          "decode_tps": 213.63,
+          "sample_prefix": "```python\n\"\"\"\nbplus_tree.py\n\nAn in-memory B+ Tree implementation in Python with full type annotations,\nhelper classes, a"
+        },
+        {
+          "prompt_tokens": 88,
+          "completion_tokens": 256,
+          "wall_s": 1.3389,
+          "ttft_s": 0.2181,
+          "output_tps": 191.21,
+          "decode_tps": 227.51,
+          "sample_prefix": "```python\n\"\"\"\nbplus_tree.py\n\nAn in-memory B+ Tree implementation in Python with full type annotations,\nhelper classes, a"
+        },
+        {
+          "prompt_tokens": 90,
+          "completion_tokens": 256,
+          "wall_s": 1.4862,
+          "ttft_s": 0.2147,
+          "output_tps": 172.25,
+          "decode_tps": 200.55,
+          "sample_prefix": "```python\n\"\"\"\nbplus_tree.py\n\nAn in-memory B+ Tree implementation in Python with full type annotations,\nhelper classes, a"
+        }
+      ]
+    },
+    "math": {
+      "decode_tps_median": 220.62,
+      "output_tps_median": 187.21,
+      "ttft_s_median": 0.2053,
+      "spec": {
+        "vllm_drafts": 189.0,
+        "vllm_accepted": 583.0,
+        "vllm_draft_tokens": 945.0,
+        "accept_len": 4.085,
+        "accept_rate": 0.6169
+      },
+      "runs": [
+        {
+          "prompt_tokens": 88,
+          "completion_tokens": 256,
+          "wall_s": 1.2161,
+          "ttft_s": 0.2014,
+          "output_tps": 210.5,
+          "decode_tps": 251.3,
+          "sample_prefix": "We consider a general 3\u00d73 coupled linear ODE system with damping and periodic forcing:\n\n\\[\n\\dot{\\mathbf{x}}(t) = A \\math"
+        },
+        {
+          "prompt_tokens": 93,
+          "completion_tokens": 256,
+          "wall_s": 1.3675,
+          "ttft_s": 0.2116,
+          "output_tps": 187.21,
+          "decode_tps": 220.62,
+          "sample_prefix": "# Complete Derivation: 3\u00d73 Coupled Linear ODE System with Damping and Periodic Forcing\n\n---\n\n## 1. System Definition\n\nCo"
+        },
+        {
+          "prompt_tokens": 89,
+          "completion_tokens": 256,
+          "wall_s": 1.45,
+          "ttft_s": 0.2053,
+          "output_tps": 176.56,
+          "decode_tps": 204.88,
+          "sample_prefix": "# Complete Derivation: 3\u00d73 Coupled Linear ODE System with Damping and Periodic Forcing\n\n---\n\n## 1. System Definition\n\nCo"
+        }
+      ]
+    }
+  },
+  "batch": {
+    "2": {
+      "agg_tps_median": 177.83,
+      "per_stream_median_tps": 92.77,
+      "runs": [
+        {
+          "conc": 2,
+          "total_tokens": 512,
+          "wall_s": 2.756,
+          "agg_tps": 185.78,
+          "per_stream_median_tps": 97.58
+        },
+        {
+          "conc": 2,
+          "total_tokens": 512,
+          "wall_s": 3.0139,
+          "agg_tps": 169.88,
+          "per_stream_median_tps": 87.96
+        }
+      ]
+    },
+    "4": {
+      "agg_tps_median": 324.42,
+      "per_stream_median_tps": 83.12,
+      "runs": [
+        {
+          "conc": 4,
+          "total_tokens": 1024,
+          "wall_s": 3.2585,
+          "agg_tps": 314.26,
+          "per_stream_median_tps": 81.44
+        },
+        {
+          "conc": 4,
+          "total_tokens": 1024,
+          "wall_s": 3.0605,
+          "agg_tps": 334.58,
+          "per_stream_median_tps": 84.81
+        }
+      ]
+    },
+    "8": {
+      "agg_tps_median": 497.07,
+      "per_stream_median_tps": 64.91,
+      "runs": [
+        {
+          "conc": 8,
+          "total_tokens": 2048,
+          "wall_s": 4.143,
+          "agg_tps": 494.33,
+          "per_stream_median_tps": 63.86
+        },
+        {
+          "conc": 8,
+          "total_tokens": 2048,
+          "wall_s": 4.0975,
+          "agg_tps": 499.82,
+          "per_stream_median_tps": 65.97
+        }
+      ]
+    },
+    "16": {
+      "agg_tps_median": 688.72,
+      "per_stream_median_tps": 45.03,
+      "runs": [
+        {
+          "conc": 16,
+          "total_tokens": 4096,
+          "wall_s": 6.0231,
+          "agg_tps": 680.05,
+          "per_stream_median_tps": 45.0
+        },
+        {
+          "conc": 16,
+          "total_tokens": 4096,
+          "wall_s": 5.8734,
+          "agg_tps": 697.39,
+          "per_stream_median_tps": 45.07
+        }
+      ]
+    },
+    "32": {
+      "agg_tps_median": 976.75,
+      "per_stream_median_tps": 31.86,
+      "runs": [
+        {
+          "conc": 32,
+          "total_tokens": 8192,
+          "wall_s": 8.2918,
+          "agg_tps": 987.97,
+          "per_stream_median_tps": 32.1
+        },
+        {
+          "conc": 32,
+          "total_tokens": 8192,
+          "wall_s": 8.4845,
+          "agg_tps": 965.52,
+          "per_stream_median_tps": 31.61
+        }
+      ]
+    }
+  },
+  "prefill": {
+    "8192": {
+      "prefill_tps_median": 9308.9,
+      "latency_s_median": 1.227,
+      "runs": [
+        {
+          "target_tokens": 8192,
+          "prompt_tokens": 11459,
+          "latency_s": 1.231,
+          "prefill_tps": 9308.9
+        },
+        {
+          "target_tokens": 8192,
+          "prompt_tokens": 11461,
+          "latency_s": 1.2272,
+          "prefill_tps": 9339.2
+        },
+        {
+          "target_tokens": 8192,
+          "prompt_tokens": 11383,
+          "latency_s": 1.2274,
+          "prefill_tps": 9273.7
+        }
+      ]
+    },
+    "32768": {
+      "prefill_tps_median": 9611.6,
+      "latency_s_median": 4.724,
+      "runs": [
+        {
+          "target_tokens": 32768,
+          "prompt_tokens": 45489,
+          "latency_s": 4.7239,
+          "prefill_tps": 9629.6
+        },
+        {
+          "target_tokens": 32768,
+          "prompt_tokens": 45498,
+          "latency_s": 4.7421,
+          "prefill_tps": 9594.4
+        },
+        {
+          "target_tokens": 32768,
+          "prompt_tokens": 45297,
+          "latency_s": 4.7127,
+          "prefill_tps": 9611.6
+        }
+      ]
+    }
+  }
+}

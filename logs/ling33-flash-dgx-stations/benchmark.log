@@ -1,0 +1,42 @@
+# Ling-3.3-flash-NVFP4 on 2x NVIDIA DGX Station GB300 (400G RoCEv2) — Verified Receipts
+# Generated verbatim from recipes/ling33-flash-dgx-stations/runs/*.json (2026-12-26 PT)
+# Hardware: 2x DGX Station GB300 (256 GiB HBM3e/GPU), driver 595.99.02, CUDA 13.2, kernel 7.0.0-1019-nvidia-64k
+# Model: Xylolabs/Ling-3.3-flash-NVFP4 (319 GiB, MIT); Drafter: Inferact/Ling-3.3-flash-dspark-vllm @ 5f452e19
+# Shape: T=0, 256 completion tokens (C1: prose/code/math 3 reps; batch C2..C32; prefill 8192/32768 tok)
+
+[base] C1 prose=80.19 code=80.16 math=80.14 tok/s ttft=0.1941s
+[base] BATCH C2=133.10 C4=231.22 C8=408.66 C16=675.38 tok/s | PREFILL 8K=8690.0 32K=9137.5 tok/s
+[base] QUALITY 15/16 wall=13.72s tokens=719
+[dspark] C1 prose=121.90 code=202.91 math=232.17 tok/s ttft=0.2107s
+[dspark] BATCH C2=182.26 C4=260.30 C8=461.77 C16=638.73 tok/s | PREFILL 8K=8722.9 32K=9061.6 tok/s
+[dspark] QUALITY 15/16 wall=7.53s tokens=717
+[c12] C1 prose=122.44 code=205.67 math=207.71 tok/s ttft=0.2157s
+[c12] BATCH C2=203.37 C4=279.51 C8=511.89 C16=773.81 C32=1065.80 tok/s | PREFILL 8K=9327.6 32K=9614.5 tok/s
+[c12] QUALITY 15/16 wall=7.86s tokens=745
+[os02] C1 prose=145.99 code=209.98 math=227.76 tok/s ttft=0.2267s
+[os02] BATCH C2=216.39 C4=347.74 C8=557.77 C16=769.29 C32=1052.30 tok/s | PREFILL 8K=9297.3 32K=9600.9 tok/s
+[os02] QUALITY 15/16 wall=7.53s tokens=731
+[m01c3] C1 prose=156.75 code=235.53 math=246.26 tok/s ttft=0.2400s
+[m01c3] BATCH C2=229.90 C4=336.20 C8=633.66 C16=913.10 C32=1319.19 tok/s | PREFILL 8K=12510.6 32K=12822.3 tok/s
+[m01c3] QUALITY 15/16 wall=8.13s tokens=837
+[m04] C1 prose=152.40 code=225.85 math=242.46 tok/s ttft=0.2512s
+[m04] BATCH C2=228.74 C4=335.38 C8=536.41 C16=852.16 C32=1282.74 tok/s | PREFILL 8K=12565.5 32K=12887.6 tok/s
+[m04] QUALITY 15/16 wall=8.19s tokens=744
+[m05] C1 prose=161.65 code=225.59 math=265.22 tok/s ttft=0.2198s
+[m05] BATCH C2=243.12 C4=409.44 C8=602.16 C16=960.98 C32=1402.46 tok/s | PREFILL 8K=12491.6 32K=12860.0 tok/s
+[m05] QUALITY 15/16 wall=7.84s tokens=827
+[m07] C1 prose=160.72 code=247.73 math=269.57 tok/s ttft=0.2203s
+[m07] BATCH C2=239.78 C4=389.60 C8=668.74 C16=965.88 C32=1387.88 tok/s | PREFILL 8K=12495.6 32K=12844.8 tok/s
+[m07] QUALITY 15/16 wall=7.84s tokens=827
+[m09b] C1 prose=168.27 code=251.03 math=248.10 tok/s ttft=0.2249s
+[m09b] BATCH C2=232.64 C4=392.22 C8=659.41 C16=873.62 C32=1393.93 tok/s | PREFILL 8K=12531.6 32K=12850.5 tok/s
+[m09b] QUALITY 15/16 wall=8.19s tokens=892
+[m10] C1 prose=161.63 code=235.99 math=256.72 tok/s ttft=0.2136s
+[m10] BATCH C2=232.62 C4=402.72 C8=666.38 C16=904.23 C32=1441.84 tok/s | PREFILL 8K=12537.0 32K=12883.3 tok/s
+[m10] QUALITY 15/16 wall=7.75s tokens=827
+
+[m10-verify] NEEDLE prompt_tokens=124824 dt=10.09s prefill_tok_s=12376.0 answer=FALCON-7391 pass=True | THINKING math_03 content=401 dt=1.44s reasoning_len=779 pass=True total_pass=16/16
+
+# Same-hardware 2x GB300 comparator: RadixArk/GLM-5.4-NVFP4 (435 GiB, SGLang + DFlash-2, tuned)
+[glm54-ref] C1 prose=191.29 code=177.96 math=165.82 tok/s ttft=0.3796s
+[glm54-ref] BATCH C4=356.82 C8=523.88 C16=752.18 C32=1391.35 C32_peak=1435.10 tok/s | PREFILL 8K=8840.4 32K=10814.2 tok/s

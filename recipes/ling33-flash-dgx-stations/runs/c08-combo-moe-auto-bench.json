@@ -1,0 +1,179 @@
+{
+  "tag": "c08-combo-moe-auto",
+  "mode": "quick",
+  "timestamp_utc": "2026-12-26T15:22:29.691091+00:00",
+  "base_url": "http://127.0.0.1:8007/v1",
+  "model": "ling-3.3-flash",
+  "c1": {
+    "prose": {
+      "decode_tps_median": 129.91,
+      "output_tps_median": 118.28,
+      "ttft_s_median": 0.2016,
+      "spec": {
+        "vllm_drafts": 219.0,
+        "vllm_accepted": 291.0,
+        "vllm_draft_tokens": 1095.0,
+        "accept_len": 2.329,
+        "accept_rate": 0.2658
+      },
+      "runs": [
+        {
+          "prompt_tokens": 86,
+          "completion_tokens": 256,
+          "wall_s": 2.0991,
+          "ttft_s": 0.1977,
+          "output_tps": 121.96,
+          "decode_tps": 134.11,
+          "sample_prefix": "In the quiet hum of a laboratory, where the air is thick with the scent of solvents and the faint ozone of high-voltage "
+        },
+        {
+          "prompt_tokens": 88,
+          "completion_tokens": 256,
+          "wall_s": 2.234,
+          "ttft_s": 0.2056,
+          "output_tps": 114.59,
+          "decode_tps": 125.71,
+          "sample_prefix": "In the quiet, often solitary act of engineering, where the abstract meets the tangible and the theoretical is forged int"
+        }
+      ]
+    },
+    "code": {
+      "decode_tps_median": 215.81,
+      "output_tps_median": 184.61,
+      "ttft_s_median": 0.2021,
+      "spec": {
+        "vllm_drafts": 133.0,
+        "vllm_accepted": 381.0,
+        "vllm_draft_tokens": 665.0,
+        "accept_len": 3.865,
+        "accept_rate": 0.5729
+      },
+      "runs": [
+        {
+          "prompt_tokens": 89,
+          "completion_tokens": 256,
+          "wall_s": 1.5286,
+          "ttft_s": 0.1972,
+          "output_tps": 167.47,
+          "decode_tps": 191.53,
+          "sample_prefix": "```python\n\"\"\"\nIn-Memory B+ Tree Implementation\n\nThis module provides a complete, in-memory implementation of a B+ tree,\n"
+        },
+        {
+          "prompt_tokens": 89,
+          "completion_tokens": 256,
+          "wall_s": 1.269,
+          "ttft_s": 0.2069,
+          "output_tps": 201.74,
+          "decode_tps": 240.09,
+          "sample_prefix": "```python\n\"\"\"\nbplus_tree.py\n\nAn in-memory B+ Tree implementation in Python with full type annotations,\nhelper classes, a"
+        }
+      ]
+    },
+    "math": {
+      "decode_tps_median": 230.99,
+      "output_tps_median": 195.48,
+      "ttft_s_median": 0.2036,
+      "spec": {
+        "vllm_drafts": 123.0,
+        "vllm_accepted": 388.0,
+        "vllm_draft_tokens": 615.0,
+        "accept_len": 4.154,
+        "accept_rate": 0.6309
+      },
+      "runs": [
+        {
+          "prompt_tokens": 90,
+          "completion_tokens": 256,
+          "wall_s": 1.4092,
+          "ttft_s": 0.1984,
+          "output_tps": 181.67,
+          "decode_tps": 210.61,
+          "sample_prefix": "We consider a general 3\u00d73 coupled linear ODE system with damping and periodic forcing:\n\n\\[\n\\dot{\\mathbf{x}}(t) = A \\math"
+        },
+        {
+          "prompt_tokens": 87,
+          "completion_tokens": 256,
+          "wall_s": 1.2232,
+          "ttft_s": 0.2087,
+          "output_tps": 209.29,
+          "decode_tps": 251.37,
+          "sample_prefix": "We consider a general 3\u00d73 coupled linear system of ODEs with damping and periodic forcing:\n\n\\[\n\\dot{\\mathbf{x}}(t) = A \\"
+        }
+      ]
+    }
+  },
+  "batch": {
+    "4": {
+      "agg_tps_median": 321.47,
+      "per_stream_median_tps": 84.42,
+      "runs": [
+        {
+          "conc": 4,
+          "total_tokens": 1024,
+          "wall_s": 3.1853,
+          "agg_tps": 321.47,
+          "per_stream_median_tps": 84.42
+        }
+      ]
+    },
+    "8": {
+      "agg_tps_median": 455.98,
+      "per_stream_median_tps": 60.62,
+      "runs": [
+        {
+          "conc": 8,
+          "total_tokens": 2048,
+          "wall_s": 4.4914,
+          "agg_tps": 455.98,
+          "per_stream_median_tps": 60.62
+        }
+      ]
+    },
+    "16": {
+      "agg_tps_median": 696.96,
+      "per_stream_median_tps": 45.04,
+      "runs": [
+        {
+          "conc": 16,
+          "total_tokens": 4096,
+          "wall_s": 5.877,
+          "agg_tps": 696.96,
+          "per_stream_median_tps": 45.04
+        }
+      ]
+    },
+    "32": {
+      "agg_tps_median": 956.1,
+      "per_stream_median_tps": 31.1,
+      "runs": [
+        {
+          "conc": 32,
+          "total_tokens": 8192,
+          "wall_s": 8.5681,
+          "agg_tps": 956.1,
+          "per_stream_median_tps": 31.1
+        }
+      ]
+    }
+  },
+  "prefill": {
+    "8192": {
+      "prefill_tps_median": 9316.7,
+      "latency_s_median": 1.219,
+      "runs": [
+        {
+          "target_tokens": 8192,
+          "prompt_tokens": 11348,
+          "latency_s": 1.2223,
+          "prefill_tps": 9284.3
+        },
+        {
+          "target_tokens": 8192,
+          "prompt_tokens": 11366,
+          "latency_s": 1.2157,
+          "prefill_tps": 9349.1
+        }
+      ]
+    }
+  }
+}
