@@ -1,0 +1,80 @@
+Ling-3.3-flash NVFP4, 26 Dec 2026 PT. One Station per run. See recipes/ling33-one-station/runs.json for timings.
+
+Original GB300
+[baseline] prose=76.44
+[baseline] code=105.41
+[baseline] math=129.28
+[baseline] batch_4=137.16
+[baseline] prefill_32k=4008.7
+[baseline] quality_of_16=14
+Retrieval [('verify', 34567, True)]
+
+GB300 k4, uniform
+[gb] prose=134.44
+[gb] code=190.37
+[gb] math=202.66
+[gb] batch_4=277.68
+[gb] batch_8=96.41
+[gb] prefill_32k=3495.8
+[gb] quality_of_16=14
+Retrieval [('verify', 34567, True), ('long', 62816, True)]
+
+GB300 k3
+[gb3] prose=133.43
+[gb3] code=163.91
+[gb3] math=189.05
+[gb3] batch_4=286.78
+[gb3] batch_8=305.18
+[gb3] prefill_32k=6526.3
+[gb3] quality_of_16=15
+Retrieval [('verify', 34567, True), ('long', 62816, True)]
+
+GB300 k4
+[matched] prose=132.72
+[matched] code=189.54
+[matched] math=215.96
+[matched] batch_4=279.75
+[matched] batch_8=266.41
+[matched] prefill_32k=6518.7
+[matched] quality_of_16=14
+[matched] holdout_end_to_end=166.12
+Retrieval [('verify', 34567, True), ('long-SWIFT-116964', 62816, True), ('long-SWIFT-610790', 62816, True), ('long-SWIFT-638666', 62816, False), ('long', 62816, False)]
+
+GB300 k5
+[gb5] prose=128.09
+[gb5] code=192.98
+[gb5] math=211.65
+[gb5] batch_4=277.61
+[gb5] batch_8=264.88
+[gb5] prefill_32k=8657.3
+[gb5] quality_of_16=15
+[gb5] holdout_end_to_end=171.85
+Retrieval [('verify', 34567, True), ('long-SWIFT-116964', 62816, True), ('long-SWIFT-610790', 62816, True), ('long-SWIFT-638666', 62816, True), ('long', 62816, True)]
+
+GB300 + RTX 160
+[pair160] prose=122.68
+[pair160] code=193.04
+[pair160] math=199.1
+[pair160] batch_4=272.86
+[pair160] batch_8=262.39
+[pair160] prefill_32k=6595.5
+[pair160] quality_of_16=15
+[pair160] holdout_end_to_end=170.81
+Retrieval [('verify', 34567, True), ('long', 62816, False)]
+
+GB300 + RTX 96
+[pair] prose=128.56
+[pair] code=197.61
+[pair] math=217.0
+[pair] batch_4=288.12
+[pair] batch_8=284.86
+[pair] prefill_32k=6559.9
+[pair] quality_of_16=15
+[pair] holdout_end_to_end=166.42
+Retrieval [('verify', 34567, True), ('long-SWIFT-116964', 62816, True), ('long-SWIFT-610790', 62816, True), ('long-SWIFT-638666', 62816, False), ('long', 62816, True)]
+Active 160 six streams 9.2255 s
+Active 96 six streams 9.1151 s
+Active 48 six streams 9.1442 s
+Active 128 six streams 9.3686 s
+Active 0 six streams 9.1959 s
+{'published': 533972, 'completed': 533972, 'timeouts': 0, 'rows': 3276361, 'tokens': 4043440, 'wait_ns': 11971066016, 'waits': 499133, 'mean_wait_us': 23.983719802136903}

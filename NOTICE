@@ -72,3 +72,10 @@ with incoai's GLM-5.3-Flash-DFlash2 drafter), Qwen3.8-27B and NVIDIA's NVFP4 che
 checked 2026-10-21), Nemotron 3 Ultra and Kimi K3 (Kimi K3 License,
 including vellum-ai/Kimi-K3-W3A16-g64, unsloth/Kimi-K3-GGUF and Inferact/Kimi-K3-DSpark) are used under their own licences;
 check each model card before redistributing anything derived from them.
+
+Ling-3.3-flash single-Station recipe (recipes/ling33-one-station)
+- trt.py modifies vLLM's trtllm_nvfp4_moe.py at 999a4e760 (Apache-2.0) for cached expert dispatch.
+- server.py and peer_tier_v4.py adapt Jason Cook's Apache-2.0 server and transport in item 1 above
+  for a local RTX worker. See their headers. The runtime b12x and FlashInfer libraries are external.
+- The four vLLM and checkpoint overlays are reused from recipes/ling33-flash-dgx-stations.
+  No model or draft weights are included.

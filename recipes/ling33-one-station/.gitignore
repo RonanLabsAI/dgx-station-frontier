@@ -1,0 +1,9 @@
+*.so
+.mypy_cache/
+/cache/
+/sidecache/
+/peer/
+/gb3/
+/gb4/
+/gb5/
+/pair/
