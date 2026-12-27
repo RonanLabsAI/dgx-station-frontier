@@ -9,6 +9,7 @@ Serving recipes and a microbenchmark atlas.
 
 | Folder | What it is |
 |---|---|
+| [`recipes/ling33-one-station/`](recipes/ling33-one-station/) | Ling-3.3-flash on one DGX Station. A Grace-backed expert cache, three DSpark settings and a matched RTX PRO 6000 comparison. |
 | [`recipes/ling33-flash-dgx-stations/`](recipes/ling33-flash-dgx-stations/) | AntLing Ling-3.3-flash (NVFP4, `319 GiB`, MIT) across two DGX Station GB300s: hybrid SM103 `W4A4` (`TrtLlmNvFp4ExpertsModular` on `60` SiLU layers + Marlin on `8` SWIGLUSTEP layers), `147`-boundary eager Fused-Norm OneShot RoCE, `44/44` FlashInfer autotune, and `k=4` DSpark — plus a same-hardware speed and quality comparison against GLM-5.4 |
 | [`recipes/muse-glimmer-gb300/`](recipes/muse-glimmer-gb300/) | Muse Glimmer 1.5 30B on one GB300 with TensorFold. INT4, DFlash-2, a CUDA patch and a coding and review workload |
 | [`recipes/dsv41-flash-1214-one-station/`](recipes/dsv41-flash-1214-one-station/) | DeepSeek-V4.1-Flash-1214 day-zero evaluation on one Station: three engines side by side (TensorFold Fleet v3.6.1 on `1` GB300, vLLM MegaMoE Grace-only on `1` GB300, and vLLM M3 + RTX PRO 6000 sidecar), plus `D1`/`D0` parity and parallel tool calling |
